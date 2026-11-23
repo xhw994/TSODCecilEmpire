@@ -92,10 +92,10 @@ VALUES
     ('LOC_GREAT_PERSON_CLASS_TSOD_CE_SCIENTIST_NAME', 'Great Scientist of Cecil'),
     ('LOC_GREAT_PERSON_INDIVIDUAL_TSOD_CE_REBECCA_CECIL_NAME', 'Rebecca Cecil'),
     ('LOC_GREATPERSON_DUMMY_TSOD_CE_REBECCA_CECIL_DUMMY_DESCRIPTION', 'Instantly completes the technology currently being researched.'),
-    ('LOC_GREAT_PERSON_INDIVIDUAL_TSOD_CE_JENNIE_PERRO_NAME', 'Jennie Perro'),
+    ('LOC_GREAT_PERSON_INDIVIDUAL_TSOD_CE_JENNIE_PERRO_NAME', 'Jenni Perot'),
     ('LOC_GREATPERSON_GRANT_TECHNOLOGY_MATHEMATICS_DESCRIPTION', 'Instantly completes the Mathematics technology.'),
-    ('LOC_GREATPERSON_GRANT_BUILDING_TSOD_MANA_OBELISK_DESCRIPTION', 'Constructs a Mana Obelisk in the City Center.'),
-    ('LOC_GREAT_PERSON_INDIVIDUAL_TSOD_CE_SANTIS_SAIDE_NAME', 'Santis Saide'),
+    ('LOC_GREATPERSON_GRANT_BUILDING_TSOD_MANA_OBELISK_DESCRIPTION', 'Constructs a Magic Obelisk in the City Center.'),
+    ('LOC_GREAT_PERSON_INDIVIDUAL_TSOD_CE_SANTIS_SAIDE_NAME', 'Santis Seid'),
     ('LOC_GREATPERSON_SINGLE_CITY_ADD_4_SCIENCE_DESCRIPTION', '+4 [ICON_Science] Science in this city.'),
     ('LOC_UNIVERSITY_BONUS_AMENITY_ATTACH_DESCRIPTION', 'All cities with a University receive +1 [ICON_Amenities] Amenity.'),
     (
@@ -111,14 +111,14 @@ VALUES
     ('LOC_GREAT_PERSON_INDIVIDUAL_TSOD_CE_NORRIS_NAME', 'Norris'),
     ('LOC_GREATPERSON_SINGLE_CITY_20_GROWTH_DESCRIPTION', '+20% population growth in this city.'),
     ('LOC_GREATPERSON_CITY_RICEWHEATYIELD_DESCRIPTION', 'Rice and Wheat tiles gain +1 [ICON_Food] Food.'),
-    ('LOC_GREAT_PERSON_INDIVIDUAL_TSOD_CE_SELENA_GELFIN_NAME', 'Selena Gelfin'),
+    ('LOC_GREAT_PERSON_INDIVIDUAL_TSOD_CE_SELENA_GELFIN_NAME', 'Selena Gerfen'),
     ('LOC_GREATPERSON_TSOD_CE_SELENA_CITY_SCIENCE_PERCENT_DESCRIPTION', '+10% [ICON_Science] Science in this city.'),
     ('LOC_GREATPERSON_TSOD_CE_SELENA_CITY_CULTURE_PERCENT_DESCRIPTION', '+10% [ICON_Culture] Culture in this city.'),
     ('LOC_GREATPERSON_DUMMY_TSOD_CE_SELENA_GELFIN_POINTS_DESCRIPTION', 'Instantly grants 3 turns'' worth of Great Person points of every type.'),
-    ('LOC_PEDIA_GREATPEOPLE_PAGE_GREAT_PERSON_INDIVIDUAL_TSOD_CE_SELENA_GELFIN_CHAPTER_HISTORY_PARA_1', 'Seven hundred years ago, Selena Gelfin was the chaplain of the Pioneers and a bishop of the Church of Dreams. Gawain Cecil gave her a Dream Lantern, which, filled with mana, records sights and sounds along the way. Seven centuries later, the resurrected Gawain saw the Pioneers'' journey again through the images she had left in it.'),
-    ('LOC_PEDIA_GREATPEOPLE_PAGE_GREAT_PERSON_INDIVIDUAL_TSOD_CE_SELENA_GELFIN_CHAPTER_HISTORY_PARA_2', 'She had become a soul seven hundred years before, dwelling in the Eternal Sleepers'' mind network as one of the order''s archbishops. When the Eternal Sleepers joined Cecil she became its Node Scholar, tending the wetware hosts and the computing nodes of the brain servants and judging the computing power for the workshops of Gran Heavy Industries. Lantern in hand, she still lives in the network, keeping company with Patty, the girl of House Gran.'),
-    ('LOC_GREAT_PERSON_CLASS_TSOD_CE_GOVERNOR_NAME', 'Great Governor of Cecil'),
-    ('LOC_GREAT_PERSON_INDIVIDUAL_TSOD_CE_HETTIE_CECIL_NAME', 'Hettie Cecil'),
+    ('LOC_PEDIA_GREATPEOPLE_PAGE_GREAT_PERSON_INDIVIDUAL_TSOD_CE_SELENA_GELFIN_CHAPTER_HISTORY_PARA_1', 'Seven hundred years ago, Selena Gerfen was the chaplain of the Pioneers and a bishop of the Church of Dreams. Gawain Cecil gave her a dream lantern, which, filled with mana, records sights and sounds along the way. Seven centuries later, the resurrected Gawain saw the Pioneers'' journey again through the images she had left in it.'),
+    ('LOC_PEDIA_GREATPEOPLE_PAGE_GREAT_PERSON_INDIVIDUAL_TSOD_CE_SELENA_GELFIN_CHAPTER_HISTORY_PARA_2', 'She had become a soul seven hundred years before, dwelling in the Eternal Sleepers'' Mind Network as one of the order''s archbishops. When the Eternal Sleepers joined Cecil she became its Node Scholar, tending the wetware hosts and the computing nodes of the brain servants and judging the computing power for the workshops of Gran Heavy Industries. Lantern in hand, she still lives in the network, keeping company with Patty, the girl of the Gran family.'),
+    ('LOC_GREAT_PERSON_CLASS_TSOD_CE_GOVERNOR_NAME', 'Grand Governor of Cecil'),
+    ('LOC_GREAT_PERSON_INDIVIDUAL_TSOD_CE_HETTIE_CECIL_NAME', 'Heidi Cecil'),
     ('LOC_GREATPERSON_DUMMY_TSOD_CE_HETTIE_CECIL_REFUND_COAL_DESCRIPTION', 'Military Engineers refund 1 [ICON_RESOURCE_COAL] Coal after building a Railroad.'),
     (
         'LOC_GREATPERSON_AOE_TSOD_CE_HETTIE_CECIL_ATTACH_DESCRIPTION',
@@ -138,23 +138,23 @@ VALUES
     ('LOC_GREAT_PERSON_INDIVIDUAL_TSOD_CE_BYRON_KIRK_NAME', 'Byron Kirk'),
     ('LOC_GREATPERSON_COMBAT_STRENGTH_AOE_ALL_ERA_SEA_DESCRIPTION', '+5 [ICON_Strength] Combat Strength to naval units within 2 tiles.'),
     ('LOC_GREATPERSON_GRANT_INFLUENCE_TOKEN_DESCRIPTION', 'Grants 1 [ICON_Envoy] Envoy.'),
-    ('LOC_GREAT_PERSON_CLASS_TSOD_CE_PROPHET_NAME', 'Great Patriarch of Cecil'),
-    ('LOC_GREAT_PERSON_INDIVIDUAL_TSOD_CE_LEITE_AVIKEN_NAME', 'Leite Aviken'),
-    ('LOC_ABILITY_COMBAT_STRENGTH_AOE_RELIGIOUS_NAME', 'Guidance of the Great Patriarch'),
-    ('LOC_ABILITY_COMBAT_STRENGTH_AOE_RELIGIOUS_DESCRIPTION', '+5 [ICON_Religion] Religious Strength when within 2 tiles of the Great Patriarch.'),
+    ('LOC_GREAT_PERSON_CLASS_TSOD_CE_PROPHET_NAME', 'Great Shepherd of Cecil'),
+    ('LOC_GREAT_PERSON_INDIVIDUAL_TSOD_CE_LEITE_AVIKEN_NAME', 'Wright Aiviken'),
+    ('LOC_ABILITY_COMBAT_STRENGTH_AOE_RELIGIOUS_NAME', 'Guidance of the Great Shepherd'),
+    ('LOC_ABILITY_COMBAT_STRENGTH_AOE_RELIGIOUS_DESCRIPTION', '+5 [ICON_Religion] Religious Strength when within 2 tiles of the Great Shepherd.'),
     ('LOC_COMBAT_STRENGTH_AOE_RELIGIOUS_DESCRIPTION', '+5 [ICON_Religion] Religious Strength to religious units within 2 tiles.'),
     (
         'LOC_GREATPERSON_CITY_POPULATION_RELIGIOUS_YIELD_ATTACH_DESCRIPTION',
         'If this city follows a Religion, +0.5 [ICON_Faith] Faith per Citizen.'
     ),
     ('LOC_GREAT_PERSON_CLASS_TSOD_CE_MERCHANT_NAME', 'Great Merchant of Cecil'),
-    ('LOC_GREAT_PERSON_INDIVIDUAL_TSOD_CE_PITMAN_LAUREN_NAME', 'Pitman Lauren'),
+    ('LOC_GREAT_PERSON_INDIVIDUAL_TSOD_CE_PITMAN_LAUREN_NAME', 'Pittman Lauren'),
     (
         'LOC_GREATPERSON_GRANT_LUXURY_POTION_DESCRIPTION',
         'Grants 2 [ICON_RESOURCE_TSOD_CE_POTION] Potions, a uniquely manufactured Luxury resource which provides +4 [ICON_Amenities] Amenities.'
     ),
     ('LOC_GREAT_PERSON_CLASS_TSOD_CE_WRITER_NAME', 'Great Playwright of Cecil'),
-    ('LOC_GREAT_PERSON_INDIVIDUAL_TSOD_CE_FELM_NAME', 'Felm'),
+    ('LOC_GREAT_PERSON_INDIVIDUAL_TSOD_CE_FELM_NAME', 'Philem'),
     ('LOC_GREAT_PERSON_CLASS_TSOD_CE_ENGINEER_NAME', 'Great Engineer of Cecil'),
     ('LOC_GREAT_PERSON_INDIVIDUAL_TSOD_CE_NICHOLAS_EGG_NAME', 'Nicholas Egg'),
     (
@@ -375,7 +375,7 @@ VALUES
     ),
     (
         'LOC_PEDIA_UNITS_PAGE_UNIT_TSOD_SCOUT_AMBER_CHAPTER_HISTORY_PARA_2',
-        'She can step into the Shadow Realm by nature and claims to be the chosen of the Night Goddess, a gift she mostly uses for sneaking, scouting and stealing. What Gawain valued was something else: the friends she had made among the underworld of the south during her wandering years.'
+        'She can step into the Shadow Realm by nature and claims to be the chosen of Lady Night, a gift she mostly uses for sneaking, scouting and stealing. What Gawain valued was something else: the friends she had made among the underworld of the south during her wandering years.'
     ),
     (
         'LOC_PEDIA_UNITS_PAGE_UNIT_TSOD_SCOUT_AMBER_CHAPTER_HISTORY_PARA_3',
@@ -395,7 +395,7 @@ VALUES
     ),
     (
         'LOC_PEDIA_GREATPEOPLE_PAGE_GREAT_PERSON_INDIVIDUAL_TSOD_CE_REBECCA_CECIL_CHAPTER_HISTORY_PARA_1',
-        'Rebecca is the young heir of House Cecil and a descendant of Gawain. Gifted in mathematics and invention, she created general, reproducible magitech components such as the rune trigger and the Rebecca crystal, and later came to lead the Magitech Research Institute.'
+        'Rebecca is the young heir of the Cecil Clan and a descendant of Gawain. Gifted in mathematics and invention, she created general, reproducible magic-guided components such as the rune trigger and the Rebecca Crystal, and later came to lead the Magic Guide Technology Research Institute.'
     ),
     (
         'LOC_PEDIA_GREATPEOPLE_PAGE_GREAT_PERSON_INDIVIDUAL_TSOD_CE_REBECCA_CECIL_CHAPTER_HISTORY_PARA_2',
@@ -403,11 +403,11 @@ VALUES
     ),
     (
         'LOC_PEDIA_GREATPEOPLE_PAGE_GREAT_PERSON_INDIVIDUAL_TSOD_CE_JENNIE_PERRO_CHAPTER_HISTORY_PARA_1',
-        'Jennie was originally a runecaster sent from the royal capital to help build up the Cecil territory. Her rank as a mage was only apprentice, she was seen as filling out the numbers, and runecasters themselves were often regarded by mainstream mages as mere "magic servants."'
+        'Jenni was originally a runecaster sent from the royal capital to help build up the Cecil territory. Her rank as a mage was only apprentice, she was seen as filling out the numbers, and runecasters themselves were often regarded by mainstream mages as mere "magic servants."'
     ),
     (
         'LOC_PEDIA_GREATPEOPLE_PAGE_GREAT_PERSON_INDIVIDUAL_TSOD_CE_JENNIE_PERRO_CHAPTER_HISTORY_PARA_2',
-        'Yet together with her colleague Ravenkiss she studied the notes left by a nameless wild mage, and found a "fault line" in the properties of different mana-conducting materials, along with a mysterious constant that governs the stability of a magic array. Modern magitech theory began there. After Ravenkiss died she pretended to give the theory up, but went on with the research in secret.'
+        'Yet together with her colleague Ravencrest she studied the notes left by a nameless wild mage, and found a "fault line" in the properties of different mana-conducting materials, along with a mysterious constant that governs the stability of a magic array. Modern Magic Guide Technology began there. After Ravencrest died she pretended to give the theory up, but went on with the research in secret.'
     ),
     (
         'LOC_PEDIA_GREATPEOPLE_PAGE_GREAT_PERSON_INDIVIDUAL_TSOD_CE_JENNIE_PERRO_CHAPTER_HISTORY_PARA_3',
@@ -415,7 +415,7 @@ VALUES
     ),
     (
         'LOC_PEDIA_GREATPEOPLE_PAGE_GREAT_PERSON_INDIVIDUAL_TSOD_CE_SANTIS_SAIDE_CHAPTER_HISTORY_PARA_1',
-        'Santis is a second-rank arcanist from the Royal Mage Association in the capital. His mental power is naturally frail, so that he can cast only three or four second-rank spells in a row, and like Jennie he was slipped into the aid team to fill out the numbers.'
+        'Santis is a second-rank arcanist from the Royal Mage Association in the capital. His mental power is naturally frail, so that he can cast only three or four second-rank spells in a row, and like Jenni he was slipped into the aid team to fill out the numbers.'
     ),
     (
         'LOC_PEDIA_GREATPEOPLE_PAGE_GREAT_PERSON_INDIVIDUAL_TSOD_CE_SANTIS_SAIDE_CHAPTER_HISTORY_PARA_2',
@@ -427,67 +427,67 @@ VALUES
     ),
     (
         'LOC_PEDIA_GREATPEOPLE_PAGE_GREAT_PERSON_INDIVIDUAL_TSOD_CE_KAMEL_SLAYEN_CHAPTER_HISTORY_PARA_1',
-        'A thousand years ago, Kamel was a senior adviser to the Gondor mage corps and the watcher of the Defiers'' Fortress. Now a being made of mana and clad in rune-inscribed armor plates, he was for a time dangerously unstable; it was Gawain calling out his name that settled him. He then swore to keep the oath he had sworn a thousand years before, and pledged himself to the lord of Cecil.'
+        'A thousand years ago, Kamel was a senior adviser to the Gondor mage corps and the watcher of the Defied Fortress. Now a being made of mana and clad in rune-inscribed armor plates, he was for a time dangerously unstable; it was Gawain calling out his name that settled him. He then swore to keep the oath he had sworn a thousand years before, and pledged himself to the lord of Cecil.'
     ),
     (
         'LOC_PEDIA_GREATPEOPLE_PAGE_GREAT_PERSON_INDIVIDUAL_TSOD_CE_KAMEL_SLAYEN_CHAPTER_HISTORY_PARA_2',
-        'He later became Head of the Think Tank and Grand Arcanist of the Cecil Empire, specializing in ancient runes, mathematical logic and arcane evocation. The pure arcane energy source used in the Gate project was his own design, and he served as Cecil''s highest technical officer on that project.'
+        'He later became Head of the Think Tank and Great Arcanist of the Cecil Empire, specializing in ancient runes, mathematical logic and arcane evocation. The pure arcane energy source used in the portal project was his own design, and he served as Cecil''s highest technical officer on that project.'
     ),
     (
         'LOC_PEDIA_GREATPEOPLE_PAGE_GREAT_PERSON_INDIVIDUAL_TSOD_CE_NORRIS_CHAPTER_HISTORY_PARA_1',
-        'Norris began as a farmer in the Cecil territory, skilled at his work, whom Hettie sought out to discuss clearing new land. Gawain noticed that his eyes lacked the dullness of most commoners: he knew how to mix crops, how to rot down roots and stalks into fertilizer and how to make good use of the land''s fertility, and he knew that druids'' potions, though less potent than divine magic, are kinder to the soil.'
+        'Norris began as a farmer in the Cecil territory, skilled at his work, whom Heidi sought out to discuss clearing new land. Gawain noticed that his eyes lacked the dullness of most commoners: he knew how to mix crops, how to rot down roots and stalks into fertilizer and how to make good use of the land''s fertility, and he knew that druids'' potions, though less potent than divine magic, are kinder to the soil.'
     ),
     (
         'LOC_PEDIA_GREATPEOPLE_PAGE_GREAT_PERSON_INDIVIDUAL_TSOD_CE_NORRIS_CHAPTER_HISTORY_PARA_2',
-        'He went on to become the territory''s head of agriculture and later the Minister of Agriculture. Older and coughing now, he still led the ministry''s expert group into the contaminated zone of the Holy Spirit Plain to assess how its farmland could be rebuilt.'
+        'He went on to become the territory''s head of agriculture and later the Minister of Agriculture. Older and coughing now, he still led the ministry''s expert group into the contaminated zone of the Plains of the Holy Spirits to assess how its farmland could be rebuilt.'
     ),
     (
         'LOC_PEDIA_GREATPEOPLE_PAGE_GREAT_PERSON_INDIVIDUAL_TSOD_CE_HETTIE_CECIL_CHAPTER_HISTORY_PARA_1',
-        'Hettie is Rebecca''s aunt, a dignified noblewoman and a mage of House Cecil, famous in the family for a constitution that makes her spells "never hit anyone." When Cecil Castle fell, she and Rebecca fought to the last moment, and after Gawain''s resurrection she was the first to help him make sense of the situation.'
+        'Heidi is Rebecca''s aunt, a dignified noblewoman and a mage of the Cecil Clan, famous in the family for a constitution that makes her spells "never hit anyone." When Cecil Castle fell, she and Rebecca fought to the last moment, and after Gawain''s resurrection she was the first to help him make sense of the situation.'
     ),
     (
         'LOC_PEDIA_GREATPEOPLE_PAGE_GREAT_PERSON_INDIVIDUAL_TSOD_CE_HETTIE_CECIL_CHAPTER_HISTORY_PARA_2',
-        'Once Gawain founded his territory she became Cecil''s steward and the real helmsman of the Government Office: counting the population, stockpiling supplies, drawing up budgets, and personally training a generation of young officials. She also often fought with Rebecca over money.'
+        'Once Gawain founded his territory she became Cecil''s steward and the real helmsman of the Administrative Office: counting the population, stockpiling supplies, drawing up budgets, and personally training a generation of young officials. She also often fought with Rebecca over money.'
     ),
     (
         'LOC_PEDIA_GREATPEOPLE_PAGE_GREAT_PERSON_INDIVIDUAL_TSOD_CE_SIR_PHILIP_CHAPTER_HISTORY_PARA_1',
-        'Philip is a knight of House Cecil. Before the castle fell he led a detachment of soldiers to cover the commoners'' escape, and then looked after the refugees in the region of Tansan Town, waiting for his lords to return.'
+        'Philip is a knight of the Cecil Clan. Before the castle fell he led a detachment of soldiers to cover the commoners'' escape, and then looked after the refugees in the region of Tanzan Town, waiting for his lords to return.'
     ),
     (
         'LOC_PEDIA_GREATPEOPLE_PAGE_GREAT_PERSON_INDIVIDUAL_TSOD_CE_SIR_PHILIP_CHAPTER_HISTORY_PARA_2',
-        'Once crystal rail guns were issued, the Cecil Combat Corps added artillery, and Philip became its commander. He set up his guns at Crushed Stone Ridge, where a single barrage broke the noble coalition; later, on the offensive, he advanced his artillery positions to the walls of the Rockstone Fortress and pounded them with concentrated fire.'
+        'Once crystal rail guns were issued, the Cecil Combat Corps added artillery, and Philip became its commander. He set up his guns at Broken Stone Ridge, where a single barrage broke the noble coalition; later, on the offensive, he advanced his artillery positions to the walls of the Rocky Ridges Fortress and pounded them with concentrated fire.'
     ),
     (
         'LOC_PEDIA_GREATPEOPLE_PAGE_GREAT_PERSON_INDIVIDUAL_TSOD_CE_BYRON_KIRK_CHAPTER_HISTORY_PARA_1',
-        'Byron is a knight who served House Cecil for twenty years. In his youth he was a mercenary captain of some renown in the south; after a disaster that all but wiped out his company he was rescued by the previous Viscount Cecil, and in time earned noble rank through long loyalty and personal ability, becoming a knight.'
+        'Byron is a knight who served the Cecil Clan for twenty years. In his youth he was a mercenary captain of some renown in the south; after a disaster that all but wiped out his company he was rescued by the previous Viscount Cecil, and in time earned noble rank through long loyalty and personal ability, becoming a knight.'
     ),
     (
         'LOC_PEDIA_GREATPEOPLE_PAGE_GREAT_PERSON_INDIVIDUAL_TSOD_CE_BYRON_KIRK_CHAPTER_HISTORY_PARA_2',
-        'When Cecil needed sea power, he was the only candidate Gawain could find: he had commanded a half-finished magitech warship, used it to attack the Rockstone Fortress, and trained the first sailors himself. Years later, as Marshal of the imperial navy, he led a magitech flagship to escort the alliance fleet bound for the dragons'' homeland.'
+        'When Cecil needed sea power, he was the only candidate Gawain could find: he had commanded a half-finished magic-guided warship, used it to attack the Rocky Ridges Fortress, and trained the first sailors himself. Years later, as Marshal of the imperial navy, he led a magic-guided flagship to escort the alliance fleet bound for the dragons'' homeland.'
     ),
     (
         'LOC_PEDIA_GREATPEOPLE_PAGE_GREAT_PERSON_INDIVIDUAL_TSOD_CE_LEITE_AVIKEN_CHAPTER_HISTORY_PARA_1',
-        'Leite is a tall, sturdy missionary sent south by the Holy Light Church. Gawain at first had his background checked; after that Leite stayed in the Cecil territory, where he became the only priest of the Light and the head of the local church.'
+        'Wright is a tall, sturdy missionary sent south by the Holy Light Church. Gawain at first had his background checked; after that Wright stayed in the Cecil territory, where he became the only priest of the Light and the head of the local church.'
     ),
     (
         'LOC_PEDIA_GREATPEOPLE_PAGE_GREAT_PERSON_INDIVIDUAL_TSOD_CE_LEITE_AVIKEN_CHAPTER_HISTORY_PARA_2',
-        'He saw for himself what the church had become on the Holy Spirit Plain, and on the way back he brought home a band of refugees the church had persecuted. He wears full plate armor but serves as a physician, with a conspicuous red triangle painted on his breastplate. In time he became the leader of the White Knights and Great Patriarch of the new faith.'
+        'He saw for himself what the church had become on the Plains of the Holy Spirits, and on the way back he brought home a band of refugees the church had persecuted. He wears full plate armor but serves as a physician, with a conspicuous red triangle painted on his breastplate. In time he became the leader of the White Knights and Great Shepherd of the new faith.'
     ),
     (
         'LOC_PEDIA_GREATPEOPLE_PAGE_GREAT_PERSON_INDIVIDUAL_TSOD_CE_PITMAN_LAUREN_CHAPTER_HISTORY_PARA_1',
-        'Pitman is a shrewd old druid with a salesman''s instincts, and eyes sharper than any young swindler''s. After settling in the Cecil territory he opened "Pitman''s Potion Shop," its sign advertising herbs, ready-made alchemical potions, druid amulets, luck-changing charms, and, on the side, fortune-telling, lock-picking and roof repair.'
+        'Pittman is a shrewd old druid with a salesman''s instincts, and eyes sharper than any young swindler''s. After settling in the Cecil territory he opened "Pittman''s Potion Shop," its sign advertising herbs, ready-made alchemical potions, druid amulets, luck-changing charms, and, on the side, fortune-telling, lock-picking and roof repair.'
     ),
     (
         'LOC_PEDIA_GREATPEOPLE_PAGE_GREAT_PERSON_INDIVIDUAL_TSOD_CE_PITMAN_LAUREN_CHAPTER_HISTORY_PARA_2',
-        'Where he truly proved his worth was alchemy: Gawain took an interest in how he brewed and blessed his potions, and Pitman went on to invent the alchemical reactor, so that the potions mass-produced in Cecil''s alchemy factory rest upon his craft.'
+        'Where he truly proved his worth was alchemy: Gawain took an interest in how he brewed and blessed his potions, and Pittman went on to invent the alchemical reactor, so that the potions mass-produced in Cecil''s alchemy factory rest upon his craft.'
     ),
     (
         'LOC_PEDIA_GREATPEOPLE_PAGE_GREAT_PERSON_INDIVIDUAL_TSOD_CE_FELM_CHAPTER_HISTORY_PARA_1',
-        'Felm is a young man from Baren in the north, the son of a playwright. On the ship south he made friends with a cheerful companion, and then, carrying a performance adapted from one of his father''s scripts, he sought an audience with a well-known merchant.'
+        'Philem is a young man from Balon in the north, the son of a playwright. On the ship south he made friends with a cheerful companion, and then, carrying a performance adapted from one of his father''s scripts, he sought an audience with a well-known merchant.'
     ),
     (
         'LOC_PEDIA_GREATPEOPLE_PAGE_GREAT_PERSON_INDIVIDUAL_TSOD_CE_FELM_CHAPTER_HISTORY_PARA_2',
-        'He was later introduced as the creator of "shadow plays," a new kind of drama staged by projection over the maginet. He modestly insists that he is not yet a real playwright, only trying to write stories of his own; yet when the first shadow play was shown, the first name in the credits was that of its scriptwriter, Felm.'
+        'He was later introduced as the creator of "Shadow Drama," a new kind of performance staged by projection over the Magic Web. He modestly insists that he is not yet a real playwright, only trying to write stories of his own; yet when the first Shadow Drama was shown, the first name in the credits was that of its scriptwriter, Philem.'
     ),
     (
         'LOC_PEDIA_GREATPEOPLE_PAGE_GREAT_PERSON_INDIVIDUAL_TSOD_CE_NICHOLAS_EGG_CHAPTER_HISTORY_PARA_1',
@@ -499,5 +499,5 @@ VALUES
     ),
     (
         'LOC_PEDIA_GREATPEOPLE_PAGE_GREAT_PERSON_INDIVIDUAL_TSOD_CE_NICHOLAS_EGG_CHAPTER_HISTORY_PARA_3',
-        'In Cecil he became head of machinery and the first director of the Machinery Works, turning out parts and machine tools, and building the first mechanical pressure gauge in history.'
+        'In Cecil he became head of machinery and the first director of the Mechanical Manufacturing Facility, turning out parts and machine tools, and building the first mechanical pressure gauge in history.'
     );

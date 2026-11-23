@@ -23,7 +23,7 @@ VALUES
 INSERT
 OR REPLACE INTO BaseGameText (Tag, Text)
 VALUES
-    ('LOC_BUILDING_TSOD_MANA_OBELISK_NAME', 'Mana Obelisk'),
+    ('LOC_BUILDING_TSOD_MANA_OBELISK_NAME', 'Magic Obelisk'),
     (
         'LOC_BUILDING_TSOD_MANA_OBELISK_DESCRIPTION',
         'Cecil''s unique building, replacing Monuments. Provides +2 [ICON_Science] Science, +2 [ICON_Production] Production, and +1 [ICON_Amenities] Amenity. All districts receive an additional standard adjacency bonus. After researching Electricity, it doubles the base yield of all buildings.'
@@ -31,13 +31,13 @@ VALUES
     ('LOC_DISTRICT_DISTRICT_1_FOOD', '+{1_num} [ICON_Food] Food from the adjacent {1_Num : plural 1?district; other?districts;}.'),
     (
         'LOC_PEDIA_BUILDINGS_PAGE_BUILDING_TSOD_MANA_OBELISK_CHAPTER_HISTORY_PARA_1',
-        'Modern magitech theory originated from an unknown wild mage. It was refined by Jennie Perro, Ravenkiss and others, who used mathematical logic to study the fundamental laws of magic, combined it with mechanics and other disciplines, and carried out the research, optimization, and practical application of runes.'
+        'Modern Magic Guide Technology originated from an unknown wild mage. It was refined by Jenni Perot, Ravencrest and others, who used mathematical logic to study the fundamental laws of magic, combined it with mechanics and other disciplines, and carried out the research, optimization, and practical application of runes.'
     ),
     (
         'LOC_PEDIA_BUILDINGS_PAGE_BUILDING_TSOD_MANA_OBELISK_CHAPTER_HISTORY_PARA_2',
-        'With simple rune combinations optimized through mathematical logic, Cecil developed maginet technology. It aggregates naturally free magic power into a self-sustaining magitech device, capable of outputting energy and transmitting information externally, and can be networked across multiple areas. It is similar to the combination of a generator, power grid, and communication network on Earth but does not require additional energy input.'
+        'With simple rune combinations optimized through mathematical logic, Cecil developed Magic Web technology. It aggregates naturally free magic power into a self-sustaining magic-guided device, capable of outputting energy and transmitting information externally, and can be networked across multiple areas. It is similar to the combination of a generator, power grid, and communication network on Earth but does not require additional energy input.'
     ),
     (
         'LOC_PEDIA_BUILDINGS_PAGE_BUILDING_TSOD_MANA_OBELISK_CHAPTER_HISTORY_PARA_3',
-        'The mana obelisk allows the use of magic power within a certain range around the maginet. It can transmit information, similar to a combination of Wi-Fi and wireless power transmission devices.'
+        'The Magic Obelisk allows the use of magic power within a certain range around the Magic Web. It can transmit information, similar to a combination of Wi-Fi and wireless power transmission devices.'
     );

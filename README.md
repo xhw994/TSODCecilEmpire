@@ -40,7 +40,7 @@ The Gorgon Platform supercharges siege warfare. Position it behind your frontlin
 
 ---
 
-### Unique Building: Mana Obelisk
+### Unique Building: Magic Obelisk
 
 | Attribute | Value |
 |---|---|
@@ -56,7 +56,7 @@ The Obelisk delays your early Monument but pays off dramatically in the mid-to-l
 
 ### Leader: Gawain Cecil
 
-#### Ability: *The Sword of Dawn*
+#### Ability: *Sword of Dawnbreaker*
 
 - Recruiting a great person grants a **+20% yield bonus** in that great person's category.
 - Each additional recruit of the **same type** adds another **+10%**, up to a **+100% cap**.

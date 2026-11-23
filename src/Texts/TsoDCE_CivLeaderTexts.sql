@@ -171,14 +171,14 @@ VALUES
         '{LOC_TSOD_QUARRY_BONUS_TECH_DESCRIPTION} {LOC_TSOD_NITER_MINE_BONUS_FAITH_DESCRIPTION} The first time each specialty district or Campus building is completed, receive a unique Great Person of Cecil.'
     ),
     ('LOC_LEADER_TSOD_GAWAIN_CECIL_NAME', 'Gawain Cecil'),
-    ('LOC_TRAIT_LEADER_TSOD_GAWAIN_CECIL_NAME', 'The Sword of Dawn'),
+    ('LOC_TRAIT_LEADER_TSOD_GAWAIN_CECIL_NAME', 'Sword of Dawnbreaker'),
     (
         'LOC_TRAIT_LEADER_TSOD_GAWAIN_CECIL_DESCRIPTION',
         'After recruiting a Great Person, gain an extra 20% in that type''s Great Person points per turn. Each additional Great Person of the same type increases this bonus by 10%. Additionally, each recruited Great Person provides an extra 5% in all types of Great Person points per turn. Each of these two mechanisms can independently provide up to 100% bonus points. Furthermore, Cecil''s Great People boost Great Person point output of their type in the district that granted them.'
     ),
     (
         'LOC_LOADING_INFO_LEADER_TSOD_GAWAIN_CECIL',
-        'Gawain Cecil, Lord of Knights, Pioneer, Protector, the Founder of the Kingdom. When this land was still called Ansu, you were its guardian in the south. Over the years, you have achieved numerous remarkable feats: revitalizing the southern lands, unifying a nation, leading an era, and even uniting the civilizations of this planet. You reclaimed the wastelands, defeated deities, and now you will lead this world against the mana tide, completing the final test before civilization steps into the stars... Such astonishing achievements, and to many people, all these feats are embodied in you. So, while achieving these great deeds, was there ever a moment, even just a fleeting instant, when you realized that you had almost become... a God?'
+        'Gawain Cecil, Lord of Knights, Pioneer, Protector, the Founder of the Kingdom. When this land was still called Anzu, you were its guardian in the south. Over the years, you have achieved numerous remarkable feats: revitalizing the southern lands, unifying a nation, leading an era, and even uniting the civilizations of this planet. You reclaimed the wastelands, defeated deities, and now you will lead this world against the Dark Wave, completing the final test before civilization steps into the stars... Such astonishing achievements, and to many people, all these feats are embodied in you. So, while achieving these great deeds, was there ever a moment, even just a fleeting instant, when you realized that you had almost become... a God?'
     ),
     -- Quotes
     ('LOC_LEADER_TSOD_GAWAIN_CECIL_INTRO_QUOTE', 'Knights are better than mages!'),
@@ -253,31 +253,31 @@ VALUES
     -- Pedia
     (
         'LOC_PEDIA_CIVILIZATIONS_PAGE_CIVILIZATION_TSOD_CECIL_EMPIRE_CHAPTER_HISTORY_PARA_1',
-        'The empire began as the Cecil territory in southern Ansu, and its capital still bears the name Cecil. Its first emperor was the legendary hero Gawain Cecil.'
+        'The empire began as the Cecil territory in southern Anzu, and its capital still bears the name Cecil. Its first emperor was the legendary hero Gawain Cecil.'
     ),
     (
         'LOC_PEDIA_CIVILIZATIONS_PAGE_CIVILIZATION_TSOD_CECIL_EMPIRE_CHAPTER_HISTORY_PARA_2',
-        'After the mana tide outbreak, a group of refugees (including Gawain Cecil) escaped from the Gondor Empire wasteland, settled the lands beyond the northern border, and founded a feudal kingdom. The king, of the House of Moen, ruled from Silver Castle in the capital, while four guardian dukes held the four quarters (East: Loren; West: Franklin; South: Cecil; North: Wilder), each with countless vassal lords beneath them. With resources scarce, civilization fell back to roughly the level of the late Middle Ages.'
+        'After the Dark Wave outbreak, a group of refugees (including Gawain Cecil) escaped from the Gondor Empire wasteland, settled the lands beyond the northern border, and founded a feudal kingdom. The king, of the Moen family, ruled from Silver Castle in the capital, while four guardian dukes held the four quarters (East: Loren; West: Franklin; South: Cecil; North: Wilder), each with countless vassal lords beneath them. With resources scarce, civilization fell back to roughly the level of the late Middle Ages.'
     ),
     (
         'LOC_PEDIA_CIVILIZATIONS_PAGE_CIVILIZATION_TSOD_CECIL_EMPIRE_CHAPTER_HISTORY_PARA_3',
-        'Seven hundred years later, when Gawain "resurrected," the Ansu Kingdom had entered the second dynasty due to the Fog Moon Rebellion, and the feudal system had stagnated and decayed, bringing the progress of civilization almost to a standstill.'
+        'Seven hundred years later, when Gawain "resurrected," the Anzu Kingdom had entered the second dynasty due to the Fog Month turmoil, and the feudal system had stagnated and decayed, bringing the progress of civilization almost to a standstill.'
     ),
     (
         'LOC_PEDIA_CIVILIZATIONS_PAGE_CIVILIZATION_TSOD_CECIL_EMPIRE_CHAPTER_HISTORY_PARA_4',
-        'After Gawain''s resurrection, he established the new Cecil territory (later known as Cecil City) in the Dark Mountains of southern Ansu, vigorously developing magitech industry and a new social system. He unified the south after the Ansu Civil War broke out, and marched north to quell the "Deity Catastrophe" when it struck. After the Second Civil War, the crystal-cluster monsters, and the War of the God Hunt, power was handed over peacefully and he took over the Ansu Kingdom.'
+        'After Gawain''s resurrection, he established the new Cecil territory (later known as Cecil City) in the Dark Mountain Range of southern Anzu, vigorously developing magic-guided industry and a new social system. He unified the south after the Anzu Civil War broke out, and marched north to quell the "Divine Calamity" when it struck. After the Second Civil War, the Crystal Cluster War, and the God Hunt Campaign, power was handed over peacefully and he took over the Anzu Kingdom.'
     ),
     (
         'LOC_PEDIA_LEADERS_PAGE_LEADER_TSOD_GAWAIN_CECIL_CHAPTER_CAPSULE_BODY',
-        'Gawain led the people to end the age of myths, resist the mana tide, and finally led all the civilizations of Loren towards the stars. In the game, he attempts to win through magitech and recruiting great people.'
+        'Gawain led the people to end the age of myths, resist the Dark Wave, and finally led all the civilizations of Loren towards the stars. In the game, he attempts to win through Magic Guide Technology and recruiting great people.'
     ),
     (
         'LOC_PEDIA_LEADERS_PAGE_LEADER_TSOD_GAWAIN_CECIL_CHAPTER_DETAILED_BODY',
-        'Gawain has a gameplay focused on magitech and recruiting great people. Players need to obtain [ICON_Culture] culture points through pantheons in the early game to offset the disadvantage of not being able to build Monuments. Once players can build the Mana Obelisk, they can gain significant district adjacency bonuses through careful planning and unlock relatively flexible development paths. The first time each specialty district is built, it grants a corresponding great person. These great people provide tactical bonuses that can change the game. Players can build an Encampment to obtain Sir Philip and unlock a conquest playstyle focused on saturation artillery bombardment; build a Holy Site to obtain Leite Aviken and, with religious beliefs, use [ICON_Faith] Faith to support the civilization; combine the Government Plaza, Industrial Zone, Commercial Hub, or Preserve to grow population efficiently and increase tile yields; or keep advancing technology to gain massive bonuses from the great people granted by Campus buildings. No matter which playstyle the player chooses, recruiting as many great people as possible and gaining great person point bonuses in the respective fields is essential.'
+        'Gawain has a gameplay focused on Magic Guide Technology and recruiting great people. Players need to obtain [ICON_Culture] culture points through pantheons in the early game to offset the disadvantage of not being able to build Monuments. Once players can build the Magic Obelisk, they can gain significant district adjacency bonuses through careful planning and unlock relatively flexible development paths. The first time each specialty district is built, it grants a corresponding great person. These great people provide tactical bonuses that can change the game. Players can build an Encampment to obtain Sir Philip and unlock a conquest playstyle focused on saturation artillery bombardment; build a Holy Site to obtain Wright Aiviken and, with religious beliefs, use [ICON_Faith] Faith to support the civilization; combine the Government Plaza, Industrial Zone, Commercial Hub, or Preserve to grow population efficiently and increase tile yields; or keep advancing technology to gain massive bonuses from the great people granted by Campus buildings. No matter which playstyle the player chooses, recruiting as many great people as possible and gaining great person point bonuses in the respective fields is essential.'
     ),
     (
         'LOC_PEDIA_LEADERS_PAGE_LEADER_TSOD_GAWAIN_CECIL_CHAPTER_HISTORY_PARA_1',
-        'The protagonist of "Sword of Dawnbreaker": a soul from Earth who crossed over after a plane crash and awoke as a geostationary satellite with a fixed view, floating above a planet. Later, possibly due to satellite failure, the soul was sent to the planet by an escape program and attached to the body of Gawain Cecil, an ancestor of the Cecil family of the Ansu Kingdom who died 700 years ago, and revived.'
+        'The protagonist of "Sword of Dawnbreaker": a soul from Earth who crossed over after a plane crash and awoke as a geostationary satellite with a fixed view, floating above a planet. Later, possibly due to satellite failure, the soul was sent to the planet by an escape program and attached to the body of Gawain Cecil, an ancestor of the Cecil family of the Anzu Kingdom who died 700 years ago, and revived.'
     ),
     (
         'LOC_PEDIA_LEADERS_PAGE_LEADER_TSOD_GAWAIN_CECIL_CHAPTER_HISTORY_PARA_2',
@@ -285,30 +285,30 @@ VALUES
     ),
     (
         'LOC_PEDIA_LEADERS_PAGE_LEADER_TSOD_GAWAIN_CECIL_CHAPTER_HISTORY_PARA_3',
-        'Gawain later founded the Cecil Empire and became its emperor. While building up his realm and developing magitech, he pursued the truth of matters such as the "mana tide," "black trap," "deities," and "Pioneers," striving to lead everyone out of the millions of years of Great-Filter-like civilization cycle.'
+        'Gawain later founded the Cecil Empire and became its emperor. While building up his realm and developing Magic Guide Technology, he pursued the truth of matters such as the "Dark Wave," "black trap," "deities," and "Pioneers," striving to lead everyone out of the millions of years of Great-Filter-like civilization cycle.'
     ),
     (
         'LOC_PEDIA_LEADERS_PAGE_LEADER_TSOD_GAWAIN_CECIL_CHAPTER_HISTORY_PARA_4',
-        'After slaying the God of War, Gawain united all races on the continent, established the Theocratic Council, sought ways for gods and mortals to coexist, led the alliance to counterattack the wasteland, facilitated communications with the Noy civilization, and eventually proposed a complete homeworld barrier plan, leading the Loren mortal civilizations to a new dawn.'
+        'After slaying the God of War, Gawain united all races on the continent, established the Authority Council, sought ways for gods and mortals to coexist, led the alliance to counterattack the wasteland, facilitated communications with the Noy civilization, and eventually proposed a complete homeworld barrier plan, leading the Loren mortal civilizations to a new dawn.'
     ),
     -- City names
     ('LOC_CITY_NAME_TSOD_CECIL', 'Cecil'),
-    ('LOC_CITY_NAME_TSOD_SAINT_SUNIL', 'Saint Sunil'),
+    ('LOC_CITY_NAME_TSOD_SAINT_SUNIL', 'Soniel'),
     ('LOC_CITY_NAME_TSOD_LONGWIND_FORTRESS', 'Longwind Fortress'),
-    ('LOC_CITY_NAME_TSOD_FROSTWOOD_VILLAGE', 'Frostwood Village'),
-    ('LOC_CITY_NAME_TSOD_ROCKSTONE', 'Rockstone'),
-    ('LOC_CITY_NAME_TSOD_MEGALITH', 'Megalith'),
+    ('LOC_CITY_NAME_TSOD_FROSTWOOD_VILLAGE', 'Frost Wood Village'),
+    ('LOC_CITY_NAME_TSOD_ROCKSTONE', 'Rocky Ridges'),
+    ('LOC_CITY_NAME_TSOD_MEGALITH', 'The White City'),
     ('LOC_CITY_NAME_TSOD_LUAN', 'Lu''an'),
     ('LOC_CITY_NAME_TSOD_RED_MAPLE', 'Red Maple'),
     ('LOC_CITY_NAME_TSOD_POMPEII', 'Pompeii'),
     ('LOC_CITY_NAME_TSOD_ELRON', 'Elron'),
-    ('LOC_CITY_NAME_TSOD_FERTILE_WOODLANDS', 'Fertile Woodlands'),
-    ('LOC_CITY_NAME_TSOD_SLANTWOOD_VALLEY', 'Slantwood Valley'),
-    ('LOC_CITY_NAME_TSOD_LONGSTONE_TOWN', 'Longstone Town'),
-    ('LOC_CITY_NAME_TSOD_TENWOODS', 'Tenwoods'),
-    ('LOC_CITY_NAME_TSOD_TAMDULUR', 'Tamdulur'),
-    ('LOC_CITY_NAME_TSOD_LUNTATELLE_SHIRE', 'Luntatelle Shire'),
-    ('LOC_CITY_NAME_TSOD_HALL_SHIRE', 'Hall Shire'),
+    ('LOC_CITY_NAME_TSOD_FERTILE_WOODLANDS', 'Fertile Woods'),
+    ('LOC_CITY_NAME_TSOD_SLANTWOOD_VALLEY', 'Slanting Forest Valley'),
+    ('LOC_CITY_NAME_TSOD_LONGSTONE_TOWN', 'Feldspar Town'),
+    ('LOC_CITY_NAME_TSOD_TENWOODS', 'Sherlin'),
+    ('LOC_CITY_NAME_TSOD_TAMDULUR', 'Tamdor'),
+    ('LOC_CITY_NAME_TSOD_LUNTATELLE_SHIRE', 'Runtatel County'),
+    ('LOC_CITY_NAME_TSOD_HALL_SHIRE', 'Hall County'),
     ('LOC_CITY_NAME_TSOD_CAROL', 'Carol'),
     ('LOC_CITY_NAME_TSOD_KANT', 'Kant'),
     ('LOC_CITY_NAME_TSOD_GRAN', 'Gran'),
@@ -320,22 +320,22 @@ VALUES
     ('LOC_CITIZEN_NAME_TSOD_PEA', 'Pea'),
     ('LOC_CITIZEN_NAME_TSOD_GORDON', 'Gordon'),
     ('LOC_CITIZEN_NAME_TSOD_HALL', 'Hall'),
-    ('LOC_CITIZEN_NAME_TSOD_ELVIN_FRANKLIN', 'Elvin Franklin'),
+    ('LOC_CITIZEN_NAME_TSOD_ELVIN_FRANKLIN', 'Elywen Franklin'),
     ('LOC_CITIZEN_NAME_TSOD_FENDIL_WILDER', 'Fendil Wilder'),
     ('LOC_CITIZEN_NAME_TSOD_VICTORIA_WILDER', 'Victoria Wilder'),
-    ('LOC_CITIZEN_NAME_TSOD_CROMWELL_WHITEMOUNTAIN', 'Cromwell Whitemountain'),
-    ('LOC_CITIZEN_NAME_TSOD_BODWIN_FRANKLIN', 'Bodwin Franklin'),
+    ('LOC_CITIZEN_NAME_TSOD_CROMWELL_WHITEMOUNTAIN', 'Cromwell Whiteshill'),
+    ('LOC_CITIZEN_NAME_TSOD_BODWIN_FRANKLIN', 'Baldwin Franklin'),
     ('LOC_CITIZEN_NAME_TSOD_VERONICA_MOEN', 'Veronica Moen'),
-    ('LOC_CITIZEN_NAME_TSOD_SEWEN_TERRY', 'Sewen Terry'),
-    ('LOC_CITIZEN_NAME_TSOD_HAMEL', 'Hamel'),
-    ('LOC_CITIZEN_NAME_TSOD_HOLM', 'Holm'),
+    ('LOC_CITIZEN_NAME_TSOD_SEWEN_TERRY', 'Sevin Terry'),
+    ('LOC_CITIZEN_NAME_TSOD_HAMEL', 'Hummel'),
+    ('LOC_CITIZEN_NAME_TSOD_HOLM', 'Holme'),
     ('LOC_CITIZEN_NAME_TSOD_MARGARITA', 'Margarita'),
     ('LOC_CITIZEN_NAME_TSOD_BETTY', 'Betty'),
-    ('LOC_CITIZEN_NAME_TSOD_WITCH_GIPLY', '''Witch'' Giply'),
-    ('LOC_CITIZEN_NAME_TSOD_SCARFACE_ANTON', '''Scarface'' Anton'),
+    ('LOC_CITIZEN_NAME_TSOD_WITCH_GIPLY', 'Witch Giply'),
+    ('LOC_CITIZEN_NAME_TSOD_SCARFACE_ANTON', 'Scarface Anton'),
     ('LOC_CITIZEN_NAME_TSOD_BELK_LOREN', 'Belk Loren'),
     ('LOC_CITIZEN_NAME_TSOD_GELIN', 'Gelin'),
-    ('LOC_CITIZEN_NAME_TSOD_CODY_BALDWIN', 'Cody Baldwin'),
+    ('LOC_CITIZEN_NAME_TSOD_CODY_BALDWIN', 'Kode Baldwin'),
     ('LOC_CITIZEN_NAME_TSOD_PATTY_GRAN', 'Patty Gran'),
     ('LOC_CITIZEN_NAME_TSOD_ROPENI_GRAN', 'Ropeni Gran'),
     -- Agendas

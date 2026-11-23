@@ -32,7 +32,7 @@ OR REPLACE INTO BaseGameText (Tag, Text)
 VALUES
     (
         'LOC_PEDIA_RESOURCES_PAGE_RESOURCE_TSOD_CE_POTION_CHAPTER_HISTORY_PARA_1',
-        'Alchemical potions are the main product of Cecil''s alchemy factory. They began with the potions the druid Pitman brewed in his little cabin; Gawain broke the process down into steps and built an alchemy factory, so that people with no magic could help make them.'
+        'Alchemical potions are the main product of Cecil''s alchemy factory. They began with the potions the druid Pittman brewed in his little cabin; Gawain broke the process down into steps and built an alchemy factory, so that people with no magic could help make them.'
     ),
     (
         'LOC_PEDIA_RESOURCES_PAGE_RESOURCE_TSOD_CE_POTION_CHAPTER_HISTORY_PARA_2',
@@ -40,5 +40,5 @@ VALUES
     ),
     (
         'LOC_PEDIA_RESOURCES_PAGE_RESOURCE_TSOD_CE_POTION_CHAPTER_HISTORY_PARA_3',
-        'The surplus was to be sold through the merchant guild of the largest herb market in the south, so that both sides profited. Later the Machinery Works built a sprayer that needs no magic, letting one farmer apply in a day what several once did.'
+        'The surplus was to be sold through the merchant guild of the largest herb market in the south, so that both sides profited. Later the Mechanical Manufacturing Facility built a sprayer that needs no magic, letting one farmer apply in a day what several once did.'
     );
