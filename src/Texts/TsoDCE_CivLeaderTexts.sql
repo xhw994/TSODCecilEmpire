@@ -277,7 +277,7 @@ VALUES
     ),
     (
         'LOC_PEDIA_LEADERS_PAGE_LEADER_TSOD_GAWAIN_CECIL_CHAPTER_HISTORY_PARA_1',
-        'The protagonist of "The Sword of Dawn": a soul from Earth who crossed over after a plane crash and awoke as a geostationary satellite with a fixed view, floating above a planet. Later, possibly due to satellite failure, the soul was sent to the planet by an escape program and attached to the body of Gawain Cecil, an ancestor of the Cecil family of the Ansu Kingdom who died 700 years ago, and revived.'
+        'The protagonist of "Sword of Dawnbreaker": a soul from Earth who crossed over after a plane crash and awoke as a geostationary satellite with a fixed view, floating above a planet. Later, possibly due to satellite failure, the soul was sent to the planet by an escape program and attached to the body of Gawain Cecil, an ancestor of the Cecil family of the Ansu Kingdom who died 700 years ago, and revived.'
     ),
     (
         'LOC_PEDIA_LEADERS_PAGE_LEADER_TSOD_GAWAIN_CECIL_CHAPTER_HISTORY_PARA_2',

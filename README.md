@@ -1,6 +1,6 @@
 # Cecil Empire — Civilization VI Mod
 
-> A fan-made Civilization VI mod introducing the **Cecil Empire** from the Chinese web novel *Sword of Dawn (黎明之剑)*.
+> A fan-made Civilization VI mod introducing the **Cecil Empire** from the Chinese web novel *Sword of Dawnbreaker (黎明之剑)*.
 
 <!-- Badges -->
 [![Steam Workshop](https://img.shields.io/badge/Steam-Workshop-blue?logo=steam)](https://steamcommunity.com/sharedfiles/filedetails/?id=3251898146)
@@ -11,9 +11,9 @@
 
 ## Overview
 
-This mod adds the **Cecil Empire** civilization to Civilization VI, led by **Gawain Cecil**. Inspired by the web novel *Sword of Dawn*, the civilization is built around great person recruitment, scientific advancement, and strategic district planning. It suits players who enjoy snowballing through technology while maintaining a credible military threat.
+This mod adds the **Cecil Empire** civilization to Civilization VI, led by **Gawain Cecil**. Inspired by the web novel *Sword of Dawnbreaker*, the civilization is built around great person recruitment, scientific advancement, and strategic district planning. It suits players who enjoy snowballing through technology while maintaining a credible military threat.
 
-It is one of the mods of the *Sword of Dawn* series, with the Typhon Empire and Dream City mods. The whole series is in the [Sword of Dawn series collection](https://steamcommunity.com/workshop/filedetails/?id=3830009835) on the Steam Workshop: subscribe to all of the mods with one click.
+It is one of the mods of the *Sword of Dawnbreaker* series, with the Typhon Empire and Dream City mods. The whole series is in the [Sword of Dawnbreaker series collection](https://steamcommunity.com/workshop/filedetails/?id=3830009835) on the Steam Workshop: subscribe to all of the mods with one click.
 
 ---
 
@@ -121,7 +121,7 @@ Tested against approximately **150 community mods** with no major conflicts dete
 
 | Contribution | Source |
 |---|---|
-| Source material & lore | Original novelist of *Sword of Dawn* |
+| Source material & lore | Original novelist of *Sword of Dawnbreaker* |
 | Base game assets | Firaxis Games / 2K |
 | Unit & building icons | AI-generated + community resources |
 | Modding tutorials | Civ VI modding community |
@@ -132,7 +132,7 @@ Tested against approximately **150 community mods** with no major conflicts dete
 
 ## License
 
-This mod is fan-made and non-commercial. All original game assets remain property of Firaxis Games / 2K. Lore and characters are inspired by *Sword of Dawn* — all credit to the original author.
+This mod is fan-made and non-commercial. All original game assets remain property of Firaxis Games / 2K. Lore and characters are inspired by *Sword of Dawnbreaker* — all credit to the original author.
 
 *See `LICENSE` for details (to be added).*
 
