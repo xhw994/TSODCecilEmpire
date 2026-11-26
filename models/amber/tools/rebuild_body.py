@@ -6,9 +6,14 @@ inverse of the same skin matrices, so topology and weights stay untouched.
 
     blender --background amber-working.blend --python tools/rebuild_body.py -- \
         civ6/_local/Scout_Root.cn6 civ6/_local/BaseFemale_body_Full_01.cn6 \
-        smart-weight/amber-scout-rig.blend body-v2
+        smart-weight/amber-scout-rig.blend body-v2 [--shoulder HALF_WIDTH HEIGHT]
+
+The shoulder joints sit where the game puts them unless --shoulder moves them
+(metres; the game's are 0.193 and 1.268). Moved joints need their own copies of
+the animations, which carry joint positions: see tools/shift_animations.py.
 """
 
+import argparse
 import math
 from pathlib import Path
 import shlex
@@ -21,7 +26,7 @@ from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from bind_scout import (TO_GAME, UNIT_SCALE, amber_landmarks, create_armature, quantize,
+from bind_scout import (BONE_AXIS, TO_GAME, UNIT_SCALE, amber_landmarks, create_armature, quantize,
                         scout_skeleton, smooth)
 
 # Bones that only the engine uses; hidden so the skeleton reads as a body.
@@ -482,12 +487,98 @@ def present(body):
             space.overlay.show_axis_x = space.overlay.show_axis_y = False
             view = space.region_3d
             view.view_perspective = 'ORTHO'
-            view.view_rotation = Vector((.35, -1, .12)).normalized().to_track_quat('Z', 'Y')
+            view.view_rotation = Vector((0, -1, 0)).to_track_quat('Z', 'Y')
             view.view_location = (0, 0, .82)
             view.view_distance = 2.4
 
 
-def run(host, base, head_source, output):
+def descendants(bone):
+    return [bone] + list(bone.children_recursive)
+
+
+def move_shoulders(rig, rows, bind, half_width, height):
+    """Raise the clavicles and bring the shoulder joints in; the arms keep their lengths.
+
+    Returns the per-vertex shift and the new joint heads for the rig.
+    """
+    bones = rig.data.bones
+    shifts, heads = {}, {}
+    for side, sign in (('L', 1), ('R', -1)):
+        clavicle, arm = bones[side + 'Shoulder'], bones[side + 'Arm']
+        raise_clavicle = Vector((0, 0, height - clavicle.head_local.z))
+        new_arm = Vector((sign * half_width, arm.head_local.y, height))
+        move_arm = new_arm - arm.head_local
+        shifts[side] = (clavicle.head_local.x, arm.head_local.x, raise_clavicle, move_arm)
+        heads[side + 'Shoulder'] = clavicle.head_local + raise_clavicle
+        for bone in descendants(arm):
+            heads[bone.name] = bone.head_local + move_arm
+    chain = {side: {b.name for b in descendants(bones[side + 'Arm'])} for side in 'LR'}
+
+    initial, fixed = [], []
+    for row, point in zip(rows, bind):
+        shift = Vector((0, 0, 0))
+        arm_weight = 0.0
+        for bone, weight in row:
+            for side in 'LR':
+                start, end, lift, move = shifts[side]
+                if bone in chain[side]:
+                    shift += move * weight
+                    arm_weight += weight
+                elif bone == side + 'Shoulder':
+                    t = max(0.0, min(1.0, (abs(point.x) - abs(start)) / (abs(end) - abs(start))))
+                    shift += lift.lerp(move, t) * weight
+        initial.append(shift)
+        low = point.z < 1.12
+        neck = point.z > 1.375 and abs(point.x) < .09
+        fixed.append(arm_weight > .9 or low or neck)
+    # Let the chest, back and trapezius follow smoothly.
+    links = neighbours(bpy.data.objects['GEO-Amber-Body'].data)
+    shift = list(initial)
+    for _ in range(40):
+        average = [sum((shift[j] for j in links[i]), Vector((0, 0, 0))) / max(1, len(links[i]))
+                   for i in range(len(shift))]
+        shift = [initial[i] if fixed[i] else shift[i].lerp(average[i], .5) for i in range(len(shift))]
+    return shift, heads
+
+
+def apply_rig_shoulders(rig, heads):
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.object.mode_set(mode='EDIT')
+    edit = rig.data.edit_bones
+    for name, head in heads.items():
+        bone = edit[name]
+        bone.translate(head - bone.head)
+    for bone in edit:
+        child = CHAIN.get(bone.name)
+        if child and bone.name.endswith(('Shoulder', 'Arm')):
+            bone.length = max(.01, (edit[child].head - bone.head).dot(bone.y_axis))
+    bpy.ops.object.mode_set(mode='OBJECT')
+
+
+def animation_offsets(host, heads):
+    """How each moved bone's local position changes, in the game's units and axes."""
+    _, skeleton = scout_skeleton(host)
+    bind = {name: (parent, matrix) for name, parent, matrix in skeleton}
+    names = [name for name, _, _ in skeleton]
+
+    def game(matrix, position=None):
+        scaled = matrix.copy()
+        scaled.translation = (position if position is not None else matrix.translation) * UNIT_SCALE
+        return TO_GAME @ scaled @ BONE_AXIS.inverted()
+
+    lines = []
+    for name in ('LShoulder', 'RShoulder', 'LArm', 'RArm'):
+        parent_index, matrix = bind[name]
+        parent_name = names[parent_index]
+        parent = game(bind[parent_name][1], heads.get(parent_name))
+        old = (game(bind[parent_name][1]).inverted() @ game(matrix)).translation
+        new = (parent.inverted() @ game(matrix, heads[name])).translation
+        change = new - old
+        lines.append(f'{name} {change.x:.6f} {change.y:.6f} {change.z:.6f}')
+    return '\n'.join(lines) + '\n'
+
+
+def run(host, base, head_source, output, shoulder=None):
     output.mkdir(parents=True, exist_ok=True)
     _, skeleton = scout_skeleton(host)
     high = bpy.data.objects['GEO-Amber-High']
@@ -532,16 +623,25 @@ def run(host, base, head_source, output):
     back = [v.co.copy() for v in mesh.vertices]
     skins = [blended(matrices, row) for row in rows]
 
-    # Keep the same topology in Amber's source pose, for baking her textures later.
+    # The source pose keeps the same topology in Amber's own pose, for baking her textures.
+    source = [m @ point for m, point in zip(skins, back)]
+    heads = {}
+    if shoulder:
+        shift, heads = move_shoulders(rig, rows, back, *shoulder)
+        for vertex, point, move in zip(mesh.vertices, back, shift):
+            vertex.co = point + move
     body.shape_key_add(name='Basis')
     source_key = body.shape_key_add(name='Amber source pose', from_mix=False)
-    for index, (m, point) in enumerate(zip(skins, back)):
-        source_key.data[index].co = m @ point
+    for index, point in enumerate(source):
+        source_key.data[index].co = point
     source_key.value = 0.0
 
     head = extract_head(head_source, collection, rig)
     for obj in (body, head):
         skin(obj, rig)
+    if shoulder:
+        apply_rig_shoulders(rig, heads)
+        (output / 'shoulder-offsets.txt').write_text(animation_offsets(host, heads), encoding='utf-8')
 
     bpy.data.meshes.remove(source_mesh)
     tidy(high, collection)
@@ -579,4 +679,8 @@ Body 的形态键 Amber source pose = 原始高模的姿势，烘贴图用。
 
 
 if __name__ == '__main__':
-    run(*(Path(arg).resolve() for arg in sys.argv[sys.argv.index('--') + 1:]))
+    parser = argparse.ArgumentParser()
+    parser.add_argument('paths', nargs=4, type=Path)
+    parser.add_argument('--shoulder', nargs=2, type=float, metavar=('HALF_WIDTH', 'HEIGHT'))
+    options = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
+    run(*(path.resolve() for path in options.paths), shoulder=options.shoulder)
