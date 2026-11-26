@@ -7,14 +7,16 @@ inverse of the same skin matrices, so topology and weights stay untouched.
     blender --background amber-working.blend --python tools/rebuild_body.py -- \
         civ6/_local/Scout_Root.cn6 civ6/_local/BaseFemale_body_Full_01.cn6 \
         smart-weight/amber-scout-rig.blend body-v2 \
-        [--shoulder HALF_WIDTH HEIGHT] [--joint X Y Z]
+        [--shoulder HALF_WIDTH HEIGHT] [--joint X Y Z] [--hip Y]
 
 --shoulder narrows or raises the shoulders, mesh and arm together (metres; the
 game's shoulder joints are at 0.193 either side, 1.268 up).
 --joint then places the shoulder joint inside that body (left side, mirrored):
 the clavicle and the joint move, the elbow and everything below stay.
-The game's rig runs the upper arm along the outer back of the arm, so the joint
-sits just under the skin. Moved joints need their own copies of the animations,
+--hip moves the hip joints forward or back (Y, front is negative; the game's is
+-0.032), leaving knees and mesh where they are.
+The game's rig runs the upper arm and the hips close under the skin at the back,
+so those joints need moving to sit inside the body. Moved joints need their own copies of the animations,
 which carry joint positions: see tools/shift_animations.py.
 """
 
@@ -370,6 +372,38 @@ def add_neck(obj, rows):
     return rows + added
 
 
+def follow_thighs(obj, rows, hip):
+    """Let the lower belly share the thigh bones, so it folds in when the hips bend.
+
+    The SDK weights end at the groin: above it the belly follows only pelvis and
+    spine, and a raised thigh leaves it standing out as a shelf.
+    """
+    result = list(rows)
+    for vertex in obj.data.vertices:
+        co = vertex.co
+        if not (hip.z - .06 < co.z < hip.z + .19) or abs(co.x) > .17:
+            continue
+        front = smooth(hip.y - co.y, .02, .10)  # 0 at the joint's depth, 1 well in front
+        share = .9 * front * (1 - smooth(co.z, hip.z - .01, hip.z + .17))
+        weights = dict(rows[vertex.index])
+        if share <= sum(w for bone, w in weights.items() if bone[1:].startswith('Leg')) + .01:
+            continue
+        rest = {bone: w for bone, w in weights.items() if not bone[1:].startswith('Leg')}
+        total = sum(rest.values())
+        mixed = {bone: w / total * (1 - share) for bone, w in rest.items()} if total else {'Pelvis': 1 - share}
+        left = smooth(co.x, -.045, .045)
+        mixed['LLeg'], mixed['RLeg'] = share * left, share * (1 - left)
+        row = quantize(mixed)
+        for group in list(vertex.groups):
+            obj.vertex_groups[group.group].remove([vertex.index])
+        for bone, value in row:
+            (obj.vertex_groups.get(bone) or obj.vertex_groups.new(name=bone)).add([vertex.index], value / 255,
+                                                                                  'REPLACE')
+        result[vertex.index] = [(bone, value / 255) for bone, value in row]
+    print('lower belly vertices following the thighs', sum(a != b for a, b in zip(rows, result)))
+    return result
+
+
 def extract_head(source_blend, collection, rig):
     with bpy.data.libraries.load(str(source_blend), link=False) as (_, wanted):
         wanted.objects = ['GEO-Amber-Scout']
@@ -555,6 +589,13 @@ def place_joint(rig, heads, joint):
         heads[side + 'Shoulder'] = Vector((clavicle.x, y, z))
 
 
+def place_hips(rig, heads, depth):
+    """Move the hip joints forward or back inside the pelvis."""
+    for name in ('LLeg', 'RLeg'):
+        head = rig.data.bones[name].head_local
+        heads[name] = Vector((head.x, depth, head.z))
+
+
 def draw_to_child(rig, names, collection):
     """Show these bones reaching their child joint without turning the bones themselves.
 
@@ -618,7 +659,7 @@ def animation_offsets(host, heads):
     return '\n'.join(lines) + '\n'
 
 
-def run(host, base, head_source, output, shoulder=None, joint=None):
+def run(host, base, head_source, output, shoulder=None, joint=None, hip=None):
     output.mkdir(parents=True, exist_ok=True)
     _, skeleton = scout_skeleton(host)
     high = bpy.data.objects['GEO-Amber-High']
@@ -675,12 +716,15 @@ def run(host, base, head_source, output, shoulder=None, joint=None):
     for index, point in enumerate(source):
         source_key.data[index].co = point
     source_key.value = 0.0
+    rows = follow_thighs(body, rows, rig.data.bones['LLeg'].head_local.copy())
 
     head = extract_head(head_source, collection, rig)
     for obj in (body, head):
         skin(obj, rig)
     if joint:
         place_joint(rig, heads, joint)
+    if hip is not None:
+        place_hips(rig, heads, hip)
     if heads:
         apply_rig_shoulders(rig, heads)
         (output / 'shoulder-offsets.txt').write_text(animation_offsets(host, heads), encoding='utf-8')
@@ -690,8 +734,9 @@ def run(host, base, head_source, output, shoulder=None, joint=None):
     sides = {}
     for polygon in mesh.polygons:
         sides[len(polygon.vertices)] = sides.get(len(polygon.vertices), 0) + 1
-    if joint:
-        draw_to_child(rig, ('LArm', 'RArm'), collection)
+    moved = (['LArm', 'RArm'] if joint else []) + (['LLeg', 'RLeg'] if hip is not None else [])
+    if moved:
+        draw_to_child(rig, moved, collection)
     bend_test(rig)
     present(body)
     for obj in collection.objects:
@@ -716,8 +761,8 @@ Body 的形态键 Amber source pose = 原始高模的姿势，烘贴图用。
           'bones used', len({bone for row in rows for bone, _ in row}))
     print('head vertices', len(head.data.vertices), 'triangles', len(head.data.loop_triangles))
     # Shown in the window's top bar, so an out-of-date window is easy to tell apart.
-    where = rig.data.bones['LArm'].head_local
-    bpy.context.scene.name = f'肩关节±{where.x * 100:.1f} 高{where.z * 100:.1f}'
+    shoulder_at, hip_at = rig.data.bones['LArm'].head_local, rig.data.bones['LLeg'].head_local
+    bpy.context.scene.name = f'肩±{shoulder_at.x * 100:.1f}高{shoulder_at.z * 100:.0f} 髋前后{-hip_at.y * 100:.1f}'
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=str(output / 'amber-body.blend'))
     (output / '打开新身体.cmd').write_text(
@@ -730,5 +775,7 @@ if __name__ == '__main__':
     parser.add_argument('paths', nargs=4, type=Path)
     parser.add_argument('--shoulder', nargs=2, type=float, metavar=('HALF_WIDTH', 'HEIGHT'))
     parser.add_argument('--joint', nargs=3, type=float, metavar=('X', 'Y', 'Z'))
+    parser.add_argument('--hip', type=float, metavar='Y')
     options = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
-    run(*(path.resolve() for path in options.paths), shoulder=options.shoulder, joint=options.joint)
+    run(*(path.resolve() for path in options.paths), shoulder=options.shoulder, joint=options.joint,
+        hip=options.hip)
