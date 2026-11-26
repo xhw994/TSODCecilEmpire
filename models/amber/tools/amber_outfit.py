@@ -1,6 +1,6 @@
 """Amber's clothes and gear as clean low-poly pieces over the rebuilt body.
 
-Only what stands off the body is modelled: cowl, coat tails, front flap, belts,
+Only what stands off the body is modelled: cowl, coat tails, belts,
 pouches, vials, dagger, pauldron, glove cuffs, boot cuffs, knee pad and heels.
 Everything tight (top, shorts, gloves, boots, skin) is painted on the body by
 amber_texture.py. Pieces are laid out in the high-poly's own pose, sampled from
@@ -254,33 +254,6 @@ def coat_tails(source):
     return [('CoatTails', mesh, weights)]
 
 
-def front_flap(source):
-    """The narrow cloth hanging in front between the legs."""
-    grid = []
-    for r in range(6):
-        t = r / 5
-        z = .985 - .235 * t
-        half = .062 * (1 - t) ** .8 + .004
-        row = []
-        for c in range(5):
-            x = -.008 + half * (c / 2 - 1)
-            hit = source.outer(Vector((x, AXIS_Y, z)), Vector((0, -1, 0)), .3)
-            reach = hit if hit is not None else .12
-            row.append(Vector((x, AXIS_Y - reach - .006, z)))
-        grid.append(row)
-    for c in range(5):  # hang straight rather than following every bump
-        for r in range(1, 6):
-            grid[r][c].y = min(grid[r][c].y, grid[r - 1][c].y + .012)
-    mesh = grid_mesh('FrontFlap', grid, thickness=.004)
-
-    def weights(p):
-        share = .6 * (1 - smooth(p.z, .76, .96))
-        left = smooth(p.x, -.05, .05)
-        return {'Pelvis': 1 - share, 'LLeg': share * left, 'RLeg': share * (1 - left)}
-
-    return [('FrontFlap', mesh, weights)]
-
-
 # --- belts and gear ---------------------------------------------------------
 
 def belts(source):
@@ -441,7 +414,7 @@ def cowl_wrap():
              (1.386, .060, .061, -.066, .018, {'Neck': .85, 'Ribcage': .15}),
              (1.402, .046, .049, -.070, .018, {'Neck': .85, 'Head': .15}),
              (1.420, .043, .047, -.071, .018, {'Neck': .55, 'Head': .45}),
-             (1.434, .041, .046, -.072, .019, {'Neck': .25, 'Head': .75}))
+             (1.430, .041, .045, -.072, .022, {'Neck': .25, 'Head': .75}))
     columns = 24
     rows, weights = [], []
     for index, (z, half, depth, y, tilt, row_weights) in enumerate(rings):
@@ -469,7 +442,7 @@ def thigh_straps(body_tree, points):
     """
     # Above the crotch the legs are one mass, so the band runs round the front,
     # outer side and back of her right thigh and stops at the inner side.
-    z_band, columns = .857, 15
+    z_band, columns = .836, 15
     centre = Vector((-.082, -.062, z_band))
     rows = []
     for dz in (.010, -.010):
@@ -510,5 +483,5 @@ def heels(source, joint):
 
 def pieces(source, joint):
     """Every piece as (name, mesh in the source pose, weight function)."""
-    return (cowl(source) + coat_tails(source) + front_flap(source) + belts(source) + pouches(source)
+    return (cowl(source) + coat_tails(source) + belts(source) + pouches(source)
             + dagger(source) + limb_pieces(source, joint) + heels(source, joint))

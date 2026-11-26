@@ -30,7 +30,7 @@ PATCHES = {'charcoal': ((.986, .020), (27, 28, 29)),
 # Straps too thin to paint from the high-poly take one colour throughout.
 PLAIN = {'ThighBand': 'leather', 'Garter0': 'leather', 'Garter1': 'leather', 'GarterTip0': 'silver',
          'GarterTip1': 'silver', 'LBootTop': 'charcoal', 'RBootTop': 'charcoal'}
-LINED = {'CoatTails': 'charcoal', 'FrontFlap': 'charcoal', 'CowlFront': 'charcoal',
+LINED = {'CoatTails': 'charcoal', 'CowlFront': 'charcoal',
          'CowlBack': 'charcoal'}
 
 
@@ -239,43 +239,89 @@ def fill(colour, known, rounds):
     return colour
 
 
-# Right half of her jawline (x, y, z), from the chin back toward the ear.
-JAW = ((0, -.1465, 1.4235), (.015, -.1420, 1.4250), (.028, -.1310, 1.4295), (.040, -.1130, 1.4385),
-       (.049, -.0930, 1.4495))
+# Right half of a jawline (x, y, z), from the chin back toward the ear.
+# JAW_CUT is where the old scarf cut left the head; JAW is her own, longer line.
+JAW_CUT = ((0, -.1465, 1.4235), (.015, -.1420, 1.4250), (.028, -.1310, 1.4295), (.040, -.1130, 1.4385),
+           (.049, -.0930, 1.4495))
+JAW = ((0, -.1475, 1.4095), (.008, -.1466, 1.4102), (.016, -.1430, 1.4140), (.027, -.1325, 1.4225),
+       (.039, -.1150, 1.4352), (.050, -.0920, 1.4498))
 
 
-def jaw_height(x):
+def jaw_height(line, x):
     x = abs(x)
-    for (x0, _, z0), (x1, _, z1) in zip(JAW, JAW[1:]):
+    for (x0, _, z0), (x1, _, z1) in zip(line, line[1:]):
         if x <= x1:
             return z0 + (z1 - z0) * max(0.0, x - x0) / (x1 - x0)
-    return JAW[-1][2]
+    return line[-1][2]
 
 
-def along_jaw(point, margin):
-    """Whether a head position sits in the strip just above the jawline."""
-    return point.y < -.085 and abs(point.x) < .050 and point.z < jaw_height(point.x) + margin
+def along_jaw(line, point, margin):
+    """Whether a head position sits in the strip just above a jawline."""
+    return point.y < -.085 and abs(point.x) < .050 and point.z < jaw_height(line, point.x) + margin
 
 
-def clean_jaw(head, atlas, tone):
-    """Repaint dark remnants of the old scarf cut along the jaw with skin."""
+def lip_line(x):
+    """Height below the lower lip where the generated face stops and her chin is built."""
+    return max(1.4315, jaw_height(JAW_CUT, x) + .0043)
+
+
+def chin_tone(head, pixels):
+    """The face's own colour just under the lower lip, for the chin built below."""
+    mesh = head.data
+    layer = mesh.uv_layers['UVMap'].uv
+    samples = []
+    for polygon in mesh.polygons:
+        centre = polygon.center
+        if abs(centre.x) < .026 and centre.y < -.125 and lip_line(centre.x) < centre.z < lip_line(centre.x) + .008:
+            for loop in polygon.loop_indices:
+                u, v = layer[loop].vector
+                if .5 <= u < 1 and .5 <= v < 1:
+                    samples.append(pixels[int(v * SIZE), int(u * SIZE), :3])
+    samples = np.array(samples)
+    light = samples.sum(1)
+    middle = samples[(light >= np.percentile(light, 45)) & (light <= np.percentile(light, 90))]
+    return np.median(middle, axis=0)
+
+
+def blend_chin(head, atlas, tone):
+    """Fade the lowest band of the face into the plain skin of the chin built below it."""
     mesh = head.data
     mesh.calc_loop_triangles()
     layer = mesh.uv_layers['UVMap'].uv
     count = 0
     for triangle in mesh.loop_triangles:
         centre = triangle.center
-        if not along_jaw(centre, .0075):
+        if centre.y > -.095 or abs(centre.x) > .040 or centre.z > lip_line(centre.x) + .012:
             continue
         a, b, c = (np.array(layer[i].vector) * SIZE for i in triangle.loops)
-        low = np.floor(np.minimum(np.minimum(a, b), c)).astype(int) - 2
-        high = np.ceil(np.maximum(np.maximum(a, b), c)).astype(int) + 2
+        p, q, r = (mesh.vertices[i].co for i in triangle.vertices)
+        area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+        if abs(area) < 1e-6:
+            continue
+        low = np.floor(np.minimum(np.minimum(a, b), c)).astype(int).clip(SIZE // 2, SIZE - 1) - 1
+        high = np.ceil(np.maximum(np.maximum(a, b), c)).astype(int).clip(SIZE // 2, SIZE - 1) + 1
         low, high = low.clip(SIZE // 2, SIZE - 1), high.clip(SIZE // 2, SIZE - 1)
-        block = atlas[low[1]:high[1] + 1, low[0]:high[0] + 1]
-        dark = block[..., :3].sum(-1) < .80 * tone.sum()
-        block[..., :3][dark] = tone * .97
-        count += int(dark.sum())
+        for y in range(low[1], high[1] + 1):
+            for x in range(low[0], high[0] + 1):
+                u = ((x + .5 - a[0]) * (c[1] - a[1]) - (y + .5 - a[1]) * (c[0] - a[0])) / area
+                v = ((b[0] - a[0]) * (y + .5 - a[1]) - (b[1] - a[1]) * (x + .5 - a[0])) / area
+                if u < -.1 or v < -.1 or u + v > 1.1:
+                    continue
+                point = p + (q - p) * u + (r - p) * v
+                above = point.z - lip_line(point.x)
+                share = max(0.0, min(1.0, 1 - above / .0065))
+                if above < .0075 and atlas[y, x, :3].sum() < .72 * tone.sum():
+                    share = 1.0  # a dark remnant of the old cut
+                if share > 0:
+                    atlas[y, x, :3] = atlas[y, x, :3] * (1 - share) + tone * share
+                    count += 1
     return count
+
+
+def shorts_hem(x):
+    """Bottom edge of her shorts in the source pose: short legs, cut level, closed between them."""
+    t = max(0.0, min(1.0, (abs(x) - .008) / .022))
+    return .792 + .068 * t * t * (3 - 2 * t) + .006 * min(1.0, abs(x) / .12)
 
 
 def black_leather(point, normal):
@@ -364,23 +410,30 @@ def run(head_atlas, output):
     source.scale(SIZE, SIZE)
     head_pixels = pixels_of(source)
     chin = face_tone(head, head_pixels)
+    lower = chin_tone(head, head_pixels)
 
     def body_colour(point, normal):
         if point.z > 1.372 and abs(point.x) < .062:
             # Her neck, matched to the face, in the chin's shadow toward the top.
-            return chin * (.97 - .05 * max(0.0, min(1.0, (point.z - 1.39) / .04)))
+            return lower * (.95 - .05 * max(0.0, min(1.0, (point.z - 1.39) / .04)))
         # Her right shoulder is bare outside the top's armhole: an oval edge with a dark hem.
         edge = -(.106 + .048 * max(0.0, (1.298 - point.z) / .040) ** 2)
         if point.z > 1.256 and -.34 < point.x < edge:
             return bare(normal)  # the source texture has seams across this arm
         if point.z > 1.250 and edge <= point.x < edge + .011:
             return hem
-        if .776 < point.z <= .800 and abs(point.x) < .19:
-            return boot  # under the boot's turned top
-        if .874 <= point.z < .905 and abs(point.x) < .19:
-            return boot  # the hem of her shorts
-        if .800 < point.z < .874 and abs(point.x) < .19:
-            return bare(normal)
+        if .748 < point.z <= .800 and abs(point.x) < .19:
+            return boot  # the boot tops and just below them
+        if .800 < point.z < .945 and abs(point.x) < (.19 if point.z < .905 else .095):
+            low = shorts_hem(point.x)
+            if point.z < low:
+                return bare(normal)  # her thighs
+            if point.z < low + .008:
+                return hem  # the edge of the leg opening
+            # Plain dark shorts, with a seam down the middle and soft folds.
+            fold = max(0.0, math.sin(point.x * 190 + point.z * 55)) ** 3
+            seam = .6 if abs(point.x) < .0035 else 1.0
+            return boot * seam * (.82 + .22 * max(0.0, normal.dot(light)) + .18 * fold)
         return lookup.at(point, normal, .012, .025)
 
     body_proxy = proxy(body, tree)
@@ -397,7 +450,7 @@ def run(head_atlas, output):
                     layer[loop].vector = (u + .003 * (corner % 2), v + .003 * (corner // 2 % 2))
             continue
         stand_in = proxy(obj, None)
-        if obj.name[len('CLO-Amber-'):] in ('CoatTails', 'FrontFlap'):
+        if obj.name == 'CLO-Amber-CoatTails':
             paint(obj, [v.co.copy() for v in stand_in.data.vertices],
                   [v.normal.copy() for v in stand_in.data.vertices], black_leather, colour, done)
             bpy.data.objects.remove(stand_in)
@@ -424,9 +477,9 @@ def run(head_atlas, output):
     atlas[..., :3] = colour
     half = SIZE // 2
     atlas[half:, half:] = head_pixels[half:, half:]  # rows run bottom up
-    under = chin * np.array((.94, .92, .92), dtype=np.float32)  # one soft shadow under the jaw
-    tones = {'chin': under, 'chinshade': under}
-    print('jaw texels cleaned', clean_jaw(head, atlas, chin))
+    # The chin carries the face's colour; one soft shadow lies under the jaw.
+    tones = {'chin': lower, 'chinshade': lower * np.array((.92, .89, .89), dtype=np.float32)}
+    print('face texels blended into the chin', blend_chin(head, atlas, lower), 'tone', np.round(lower, 3))
     for name, ((u, v), flat) in PATCHES.items():
         x, y = int(u * SIZE) - 4, int(v * SIZE) - 4
         atlas[max(0, y):y + 15, x:x + 15] = (*tones.get(name, [c / 255 for c in flat]), 1)

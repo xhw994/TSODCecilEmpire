@@ -36,7 +36,7 @@ from mathutils.kdtree import KDTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import amber_outfit
-from amber_texture import JAW, PATCHES, along_jaw, jaw_height
+from amber_texture import JAW, JAW_CUT, PATCHES, along_jaw, jaw_height, lip_line
 from bind_scout import (BONE_AXIS, TO_GAME, UNIT_SCALE, amber_landmarks, create_armature, quantize,
                         scout_skeleton, smooth)
 
@@ -755,68 +755,97 @@ class ArmFit:
 
 
 def trim_jaw(mesh):
-    """Cut the ragged edge left by the old scarf along the jaw into a clean line."""
+    """Cut away the lower face that was generated under a scarf, leaving clean edges.
+
+    First the ragged scarf cut along the sides of the jaw, then everything below
+    the lower lip, where add_chin builds her own chin.
+    """
     bm = bmesh.new()
     bm.from_mesh(mesh)
-    low = [face for face in bm.faces if along_jaw(face.calc_center_median(), .0022)]
-    bmesh.ops.delete(bm, geom=low, context='FACES')
-    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
-    edge = [v for v in bm.verts if v.is_boundary and along_jaw(v.co, .008)]
-    for vertex in edge:
-        vertex.co.z = jaw_height(vertex.co.x) + .0028
+
+    def cut(inside, level):
+        faces = [face for face in bm.faces if inside(face.calc_center_median())]
+        bmesh.ops.delete(bm, geom=faces, context='FACES')
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+        edge = [v for v in bm.verts if v.is_boundary and level(v.co) is not None]
+        for vertex in edge:
+            vertex.co.z = level(vertex.co)
+        return len(faces), len(edge)
+
+    sides = cut(lambda c: along_jaw(JAW_CUT, c, .0022),
+                lambda c: jaw_height(JAW_CUT, c.x) + .0028 if along_jaw(JAW_CUT, c, .008) else None)
+    front = lambda c: c.y < -.10 and abs(c.x) < .036
+    below_lip = cut(lambda c: front(c) and c.z < lip_line(c.x),
+                    lambda c: lip_line(c.x) if front(c) and c.z < lip_line(c.x) + .0075 else None)
     bm.to_mesh(mesh)
     bm.free()
-    print('jaw edge: faces cut', len(low), 'vertices levelled', len(edge))
+    print('jaw cut: faces and edge vertices, sides', sides, 'below the lip', below_lip)
 
 
 def add_chin(head):
-    """Close the open underside of the head: a jaw floor from the jawline to the neck."""
+    """Her chin and the underside of the jaw, from below the lip round to the neck."""
     trim_jaw(head.data)
     mesh = head.data
     mesh.calc_loop_triangles()
     surface = BVHTree.FromPolygons([v.co for v in mesh.vertices], [list(t.vertices) for t in mesh.loop_triangles])
-    jaw = [Vector(p) for p in JAW]
-    columns, rows = 17, 4
-    grid = []
-    for row in range(rows):
-        t = (0, .34, .70, 1)[row]
-        line = []
-        for c in range(columns):
-            side = 2 * c / (columns - 1) - 1
-            k = abs(side) * (len(jaw) - 1)
-            i = min(len(jaw) - 2, int(k))
-            rim = jaw[i].lerp(jaw[i + 1], k - i)
-            rim = Vector((math.copysign(rim.x, side), rim.y, rim.z))
-            nearest = surface.find_nearest(rim, .006)[0]
-            if nearest is not None:
-                rim = rim.lerp(nearest, .7)
-            rim += Vector((0, .0012, .0042))  # tucked up behind the face's edge, hiding it
-            angle = side * math.radians(105)
-            neck = Vector((.0275 * math.sin(angle), -.0710 - .0315 * math.cos(angle), 1.4370 - .0110 * math.cos(angle)))
-            point = rim.lerp(neck, t)
-            point.z -= (0, .0042, .0024, 0)[row] * (1 - .5 * abs(side))  # a rounded underside
-            line.append(point)
-        grid.append(line)
+
+    def along(line, k):
+        i = min(len(line) - 2, int(k))
+        return line[i].lerp(line[i + 1], k - i)
+
+    def at_x(line, x):
+        for (x0, y0, z0), (x1, y1, z1) in zip(line, line[1:]):
+            if abs(x) <= x1:
+                t = max(0.0, abs(x) - x0) / (x1 - x0)
+                return Vector((x, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t))
+        return Vector((math.copysign(line[-1][0], x), line[-1][1], line[-1][2]))
+
+    columns = 21
+    front, floor = (0, .26, .52, .78, 1.0), (.34, .70, 1.0)
+    grid = [[] for _ in range(len(front) + len(floor))]
+    for c in range(columns):
+        side = 2 * c / (columns - 1) - 1
+        jaw = at_x(JAW, side * JAW[-1][0])
+        x = jaw.x
+        height = lip_line(x) + .0036
+        near = at_x(JAW_CUT, x)
+        top = surface.find_nearest(Vector((x, near.y - .006, height + .001)), .016)[0] or near
+        top = Vector((x, top.y + .0008, height))  # overlaps just behind the face's edge
+        for row, t in enumerate(front):
+            point = top.lerp(jaw, t)
+            point.y -= .0034 * max(0.0, 1 - side * side) * math.sin(math.pi * t)  # a rounded chin
+            grid[row].append(point)
+        angle = side * math.radians(105)
+        neck = Vector((.0275 * math.sin(angle), -.0710 - .0315 * math.cos(angle), 1.4370 - .0110 * math.cos(angle)))
+        for row, t in enumerate(floor):
+            point = jaw.lerp(neck, t)
+            point.z -= (.0030, .0020, 0)[row] * (1 - .5 * abs(side))
+            grid[len(front) + row].append(point)
     bm = bmesh.new()
     bm.from_mesh(mesh)
     uv = bm.loops.layers.uv.active
     verts = [[bm.verts.new(p) for p in line] for line in grid]
-    made = []
-    for r in range(rows - 1):
-        patch = PATCHES['chin' if r == 0 else 'chinshade'][0]
+    made = 0
+    for r in range(len(grid) - 1):
+        under = r >= len(front) - 1
+        patch = PATCHES['chinshade' if under else 'chin'][0]
         for c in range(columns - 1):
             face = bm.faces.new((verts[r][c], verts[r][c + 1], verts[r + 1][c + 1], verts[r + 1][c]))
             face.normal_update()
-            if face.normal.z > 0:
+            if (face.normal.z if under else face.normal.y) > 0:
                 face.normal_flip()
             for n, loop in enumerate(face.loops):
                 loop[uv].uv = (patch[0] + .003 * (n % 2), patch[1] + .003 * (n // 2))
             face.smooth = True
-            made.append(face)
+            made += 1
     bm.to_mesh(mesh)
     bm.free()
+    # The imported split normals were stored against the old vertex layout; after
+    # welding and cutting they dent the lips, so let the geometry give the normals.
+    if 'custom_normal' in mesh.attributes:
+        mesh.attributes.remove(mesh.attributes['custom_normal'])
     head.vertex_groups['Head'].add(list(range(len(mesh.vertices))), 1.0, 'REPLACE')
-    print('chin faces', len(made))
+    print('chin faces', made, 'custom normals left', mesh.has_custom_normals)
 
 
 def apply_rig_shoulders(rig, heads):
