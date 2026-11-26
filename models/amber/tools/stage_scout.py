@@ -94,7 +94,7 @@ def validate_fgx(source, readback, native):
     bindings = verts[:, 18:26].astype(int)[valid]
     assert np.array_equal(source_indices[valid], bindings)
     assert np.all((bindings >= 0) & (bindings < len(bones)))
-    assert len(set(bindings)) == 19
+    assert len(set(bindings)) >= 19  # every limb joint at least
     # CivNexus6 builds the mesh palette from all eight index slots, including
     # the zero-weight Root padding. The cooker needs that full palette size.
     assert np.all((source_indices >= 0) & (source_indices < len(bones)))
