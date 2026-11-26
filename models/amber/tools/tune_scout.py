@@ -27,6 +27,7 @@ def arm_controls(mesh, rig):
         hand = mesh.shape_key_add(name=f'{label} hand length', from_mix=False)
         cuff = mesh.shape_key_add(name=f'{label} forearm volume', from_mix=False)
         cuff.slider_min = -1.0
+        hand.value = cuff.value = 0.0  # Blender 5.3 adds keys at full strength
         reach = 0.0
         for vertex in mesh.data.vertices:
             co = basis.data[vertex.index].co
