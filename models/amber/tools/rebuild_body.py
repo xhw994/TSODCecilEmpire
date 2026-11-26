@@ -489,7 +489,7 @@ def present(body):
             view.view_perspective = 'ORTHO'
             view.view_rotation = Vector((0, -1, 0)).to_track_quat('Z', 'Y')
             view.view_location = (0, 0, .82)
-            view.view_distance = 2.4
+            view.view_distance = 1.9
 
 
 def descendants(bone):
@@ -655,7 +655,7 @@ def run(host, base, head_source, output, shoulder=None):
     bpy.context.view_layer.objects.active = rig
     notes = bpy.data.texts.new('琥珀身体 - 说明')
     notes.write("""GEO-Amber-Body：游戏女性身体的拓扑和权重，套成琥珀的身形。GEO-Amber-Head：原来的头。
-RIG-Amber-Scout：游戏骨架（关节位置不能改，游戏动作会覆盖它们）。
+RIG-Amber-Scout：游戏的 55 根骨架。肩关节已往里往上挪；游戏动作自带关节位置，要用 tools/shift_animations.py 生成的副本。
 空格键播放“关节弯曲测试”：抬臂、屈肘、下蹲、扭身。
 Armature > Bone Collections 里可以打开扭转骨和引擎辅助骨。
 Body 的形态键 Amber source pose = 原始高模的姿势，烘贴图用。
