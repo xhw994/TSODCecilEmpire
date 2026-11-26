@@ -6,11 +6,16 @@ inverse of the same skin matrices, so topology and weights stay untouched.
 
     blender --background amber-working.blend --python tools/rebuild_body.py -- \
         civ6/_local/Scout_Root.cn6 civ6/_local/BaseFemale_body_Full_01.cn6 \
-        smart-weight/amber-scout-rig.blend body-v2 [--shoulder HALF_WIDTH HEIGHT]
+        smart-weight/amber-scout-rig.blend body-v2 \
+        [--shoulder HALF_WIDTH HEIGHT] [--joint X Y Z]
 
-The shoulder joints sit where the game puts them unless --shoulder moves them
-(metres; the game's are 0.193 and 1.268). Moved joints need their own copies of
-the animations, which carry joint positions: see tools/shift_animations.py.
+--shoulder narrows or raises the shoulders, mesh and arm together (metres; the
+game's shoulder joints are at 0.193 either side, 1.268 up).
+--joint then places the shoulder joint inside that body (left side, mirrored):
+the clavicle and the joint move, the elbow and everything below stay.
+The game's rig runs the upper arm along the outer back of the arm, so the joint
+sits just under the skin. Moved joints need their own copies of the animations,
+which carry joint positions: see tools/shift_animations.py.
 """
 
 import argparse
@@ -541,6 +546,39 @@ def move_shoulders(rig, rows, bind, half_width, height):
     return shift, heads
 
 
+def place_joint(rig, heads, joint):
+    """Put the shoulder joints inside the body; the clavicles follow, the elbows stay."""
+    x, y, z = joint
+    for side, sign in (('L', 1), ('R', -1)):
+        clavicle = rig.data.bones[side + 'Shoulder'].head_local
+        heads[side + 'Arm'] = Vector((sign * x, y, z))
+        heads[side + 'Shoulder'] = Vector((clavicle.x, y, z))
+
+
+def draw_to_child(rig, names, collection):
+    """Show these bones reaching their child joint without turning the bones themselves.
+
+    The orientation is part of the bind pose the animations assume, so only the
+    drawn shape is aimed at the child.
+    """
+    mesh = bpy.data.meshes.new('bone shape')
+    mesh.from_pydata([(0, 0, 0), (.1, .1, .1), (.1, .1, -.1), (-.1, .1, -.1), (-.1, .1, .1), (0, 1, 0)], [],
+                     [(0, 1, 2), (0, 2, 3), (0, 3, 4), (0, 4, 1), (5, 2, 1), (5, 3, 2), (5, 4, 3), (5, 1, 4)])
+    shape = bpy.data.objects.new('骨头显示形状', mesh)
+    holder = bpy.data.collections.new('骨头显示')
+    bpy.context.scene.collection.children.link(holder)
+    holder.objects.link(shape)
+    bpy.context.view_layer.layer_collection.children[holder.name].exclude = True
+    for name in names:
+        bone, child = rig.data.bones[name], rig.data.bones[CHAIN[name]]
+        reach = bone.matrix_local.to_3x3().inverted() @ (child.head_local - bone.head_local)
+        pose = rig.pose.bones[name]
+        pose.custom_shape = shape
+        pose.use_custom_shape_bone_size = False
+        pose.custom_shape_scale_xyz = (reach.length,) * 3
+        pose.custom_shape_rotation_euler = Vector((0, 1, 0)).rotation_difference(reach).to_euler()
+
+
 def apply_rig_shoulders(rig, heads):
     bpy.context.view_layer.objects.active = rig
     bpy.ops.object.mode_set(mode='EDIT')
@@ -567,18 +605,20 @@ def animation_offsets(host, heads):
         return TO_GAME @ scaled @ BONE_AXIS.inverted()
 
     lines = []
-    for name in ('LShoulder', 'RShoulder', 'LArm', 'RArm'):
-        parent_index, matrix = bind[name]
+    for name, (parent_index, matrix) in bind.items():
+        if parent_index < 0:
+            continue
         parent_name = names[parent_index]
         parent = game(bind[parent_name][1], heads.get(parent_name))
         old = (game(bind[parent_name][1]).inverted() @ game(matrix)).translation
-        new = (parent.inverted() @ game(matrix, heads[name])).translation
+        new = (parent.inverted() @ game(matrix, heads.get(name))).translation
         change = new - old
-        lines.append(f'{name} {change.x:.6f} {change.y:.6f} {change.z:.6f}')
+        if change.length > 1e-3:
+            lines.append(f'{name} {change.x:.6f} {change.y:.6f} {change.z:.6f}')
     return '\n'.join(lines) + '\n'
 
 
-def run(host, base, head_source, output, shoulder=None):
+def run(host, base, head_source, output, shoulder=None, joint=None):
     output.mkdir(parents=True, exist_ok=True)
     _, skeleton = scout_skeleton(host)
     high = bpy.data.objects['GEO-Amber-High']
@@ -639,7 +679,9 @@ def run(host, base, head_source, output, shoulder=None):
     head = extract_head(head_source, collection, rig)
     for obj in (body, head):
         skin(obj, rig)
-    if shoulder:
+    if joint:
+        place_joint(rig, heads, joint)
+    if heads:
         apply_rig_shoulders(rig, heads)
         (output / 'shoulder-offsets.txt').write_text(animation_offsets(host, heads), encoding='utf-8')
 
@@ -648,6 +690,8 @@ def run(host, base, head_source, output, shoulder=None):
     sides = {}
     for polygon in mesh.polygons:
         sides[len(polygon.vertices)] = sides.get(len(polygon.vertices), 0) + 1
+    if joint:
+        draw_to_child(rig, ('LArm', 'RArm'), collection)
     bend_test(rig)
     present(body)
     for obj in collection.objects:
@@ -671,6 +715,9 @@ Body 的形态键 Amber source pose = 原始高模的姿势，烘贴图用。
     print('body vertices', len(mesh.vertices), 'faces', sides, 'triangles', len(mesh.loop_triangles),
           'bones used', len({bone for row in rows for bone, _ in row}))
     print('head vertices', len(head.data.vertices), 'triangles', len(head.data.loop_triangles))
+    # Shown in the window's top bar, so an out-of-date window is easy to tell apart.
+    where = rig.data.bones['LArm'].head_local
+    bpy.context.scene.name = f'肩关节±{where.x * 100:.1f} 高{where.z * 100:.1f}'
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=str(output / 'amber-body.blend'))
     (output / '打开新身体.cmd').write_text(
@@ -682,5 +729,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('paths', nargs=4, type=Path)
     parser.add_argument('--shoulder', nargs=2, type=float, metavar=('HALF_WIDTH', 'HEIGHT'))
+    parser.add_argument('--joint', nargs=3, type=float, metavar=('X', 'Y', 'Z'))
     options = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
-    run(*(path.resolve() for path in options.paths), shoulder=options.shoulder)
+    run(*(path.resolve() for path in options.paths), shoulder=options.shoulder, joint=options.joint)

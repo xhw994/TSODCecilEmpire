@@ -7,7 +7,7 @@ using System.Linq;
 using System.Reflection;
 using System.Threading;
 
-// Add a local-space offset to the constant position curve of named bones in
+// Add a local-space offset to the position curve of named bones in
 // Civ VI animations. The game animations carry joint positions, so a moved
 // joint needs its own copies of the animations.
 //
@@ -19,6 +19,9 @@ internal static unsafe class ShiftAnimationBones
 {
     private const BindingFlags Any = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
     private const byte D3Constant32f = 4;
+    // D3K16uC16u, D3K8uC8u, D3I1K32fC32f, D3I1K16uC16u, D3I1K8uC8u: all store
+    // value = offset + scale * control, with the three offsets at byte 16.
+    private static readonly byte[] Offset3 = { 10, 11, 16, 17, 18 };
 
     private static object Prop(object instance, string name)
     {
@@ -84,15 +87,21 @@ internal static unsafe class ShiftAnimationBones
         }
     }
 
-    // A granny_curve2 is a (type, data) variant; D3Constant32f data is a
-    // two-byte header, two padding bytes and three floats.
+    // A granny_curve2 is a (type, data) variant. D3Constant32f data is a two-byte
+    // header, two more bytes and the three floats; the scaled formats keep three
+    // scales there and the three offsets after them.
     private static void Shift(object curve, float[] offset, string path, Dictionary<IntPtr, float[]> done)
     {
         object pointer = curve.GetType().GetField("m_pkCurve", Any).GetValue(curve);
         byte* native = (byte*)Pointer.Unbox(pointer);
         byte* data = *(byte**)(native + sizeof(void*));
-        if (data[0] != D3Constant32f)
-            throw new InvalidOperationException("Position curve is not a constant in " + path + " (format " + data[0] + ")");
+        int at;
+        if (data[0] == D3Constant32f)
+            at = 4;
+        else if (Offset3.Contains(data[0]))
+            at = 16;
+        else
+            throw new InvalidOperationException("Unhandled position curve format " + data[0] + " in " + path);
         float[] earlier;
         if (done.TryGetValue((IntPtr)data, out earlier))
         {
@@ -101,7 +110,7 @@ internal static unsafe class ShiftAnimationBones
             return;
         }
         done.Add((IntPtr)data, offset);
-        float* value = (float*)(data + 4);
+        float* value = (float*)(data + at);
         for (int i = 0; i < 3; i++)
             value[i] += offset[i];
     }
