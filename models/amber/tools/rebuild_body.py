@@ -7,12 +7,14 @@ inverse of the same skin matrices, so topology and weights stay untouched.
     blender --background amber-working.blend --python tools/rebuild_body.py -- \
         civ6/_local/Scout_Root.cn6 civ6/_local/BaseFemale_body_Full_01.cn6 \
         smart-weight/amber-scout-rig.blend body-v2 \
-        [--shoulder HALF_WIDTH HEIGHT] [--joint X Y Z] [--hip Y]
+        [--shoulder HALF_WIDTH HEIGHT] [--joint X Y Z] [--hip Y] [--arms UPPER FORE HAND]
 
 --shoulder narrows or raises the shoulders, mesh and arm together (metres; the
 game's shoulder joints are at 0.193 either side, 1.268 up).
 --joint then places the shoulder joint inside that body (left side, mirrored):
 the clavicle and the joint move, the elbow and everything below stay.
+--arms scales the upper arm, forearm and hand lengths about the mesh's own
+shoulder, elbow and wrist. The game's Scout has long arms and big hands.
 --hip moves the hip joints forward or back (Y, front is negative; the game's is
 -0.032), leaving knees and mesh where they are.
 The game's rig runs the upper arm and the hips close under the skin at the back,
@@ -34,6 +36,7 @@ from mathutils.kdtree import KDTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import amber_outfit
+from amber_texture import JAW, PATCHES, along_jaw, jaw_height
 from bind_scout import (BONE_AXIS, TO_GAME, UNIT_SCALE, amber_landmarks, create_armature, quantize,
                         scout_skeleton, smooth)
 
@@ -434,6 +437,31 @@ def extract_head(source_blend, collection, rig):
             stale += part
     bmesh.ops.delete(bm, geom=stale, context='VERTS')
     print('old neck vertices removed', len(stale))
+    # Flat strips left over from the old scarf cut, floating behind the neck.
+    seen, stray = set(), []
+    for vertex in bm.verts:
+        if vertex in seen:
+            continue
+        part = [vertex]
+        seen.add(vertex)
+        for current in part:
+            for edge in current.link_edges:
+                other = edge.other_vert(current)
+                if other not in seen:
+                    seen.add(other)
+                    part.append(other)
+        if len(part) < 100:
+            stray += part
+    bmesh.ops.delete(bm, geom=stray, context='VERTS')
+    slivers = []
+    for face in bm.faces:
+        centre = face.calc_center_median()
+        longest = max(edge.calc_length() for edge in face.edges)
+        if centre.z < 1.447 and centre.y > -.065 and longest > .007 and 2 * face.calc_area() / longest < .0017:
+            slivers.append(face)
+    bmesh.ops.delete(bm, geom=slivers, context='FACES')
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    print('stray head vertices removed', len(stray), 'sliver faces', len(slivers))
     bm.to_mesh(mesh)
     bm.free()
     mesh.name = 'GEO-Amber-Head'
@@ -445,7 +473,7 @@ def extract_head(source_blend, collection, rig):
     return head
 
 
-def dress(collection, rig, matrices, high_tree, source, rows, placing, bind, shift):
+def dress(collection, rig, matrices, high_tree, source, rows, placing, bind, shift, arm_fit):
     """Create the outfit: laid out in the source pose, bound with the body's matrices.
 
     `placing` are the weights the body was placed with; pieces that lie on the
@@ -474,7 +502,8 @@ def dress(collection, rig, matrices, high_tree, source, rows, placing, bind, shi
             carrier = placing[queries.near.find(point)[1]] if weigh == queries.borrowed else [(b, v / 255)
                                                                                             for b, v in row]
             at = blended(matrices, carrier).inverted() @ point
-            placed.append(at + (shift[near.find(at)[1]] if shift else Vector((0, 0, 0))))
+            at = at + (shift[near.find(at)[1]] if shift else Vector((0, 0, 0)))
+            placed.append(arm_fit.move(at, carrier) if arm_fit else at)
         for vertex, point in zip(mesh.vertices, placed):
             vertex.co = point
         obj.shape_key_add(name='Basis')
@@ -691,6 +720,105 @@ def draw_to_child(rig, names, collection):
         pose.custom_shape_rotation_euler = Vector((0, 1, 0)).rotation_difference(reach).to_euler()
 
 
+class ArmFit:
+    """Shorter arms and smaller hands, about the mesh's own shoulder, elbow and wrist."""
+
+    def __init__(self, rig, heads, upper, fore, hand):
+        self.upper, self.fore, self.hand = upper, fore, hand
+        at = lambda name: heads.get(name, rig.data.bones[name].head_local).copy()
+        self.sides = {side: (at(side + 'Arm'), at(side + 'Forearm'), at(side + 'Hand')) for side in 'LR'}
+
+    def moved(self, point, bone):
+        side = bone.split('_')[1] if bone.startswith('Inven') else bone[0]
+        if side not in self.sides:
+            return point
+        shoulder, elbow, wrist = self.sides[side]
+        upper, fore = elbow - shoulder, wrist - elbow
+        name = 'Hand' if bone.startswith('Inven') else bone[1:]
+        elbow_shift = upper * (self.upper - 1)
+        wrist_shift = elbow_shift + fore * (self.fore - 1)
+        if name.startswith('Arm'):
+            along = max(0.0, min(upper.length, (point - shoulder).dot(upper.normalized())))
+            return point + upper.normalized() * along * (self.upper - 1)
+        if name.startswith('Forearm'):
+            along = max(0.0, (point - elbow).dot(fore.normalized()))
+            return point + elbow_shift + fore.normalized() * along * (self.fore - 1)
+        if name.startswith(('Hand', 'Finger')):
+            return wrist + wrist_shift + (point - wrist) * self.hand
+        return point
+
+    def move(self, point, row):
+        total = point.copy()
+        for bone, weight in row:
+            total += (self.moved(point, bone) - point) * weight
+        return total
+
+
+def trim_jaw(mesh):
+    """Cut the ragged edge left by the old scarf along the jaw into a clean line."""
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    low = [face for face in bm.faces if along_jaw(face.calc_center_median(), .0022)]
+    bmesh.ops.delete(bm, geom=low, context='FACES')
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    edge = [v for v in bm.verts if v.is_boundary and along_jaw(v.co, .008)]
+    for vertex in edge:
+        vertex.co.z = jaw_height(vertex.co.x) + .0028
+    bm.to_mesh(mesh)
+    bm.free()
+    print('jaw edge: faces cut', len(low), 'vertices levelled', len(edge))
+
+
+def add_chin(head):
+    """Close the open underside of the head: a jaw floor from the jawline to the neck."""
+    trim_jaw(head.data)
+    mesh = head.data
+    mesh.calc_loop_triangles()
+    surface = BVHTree.FromPolygons([v.co for v in mesh.vertices], [list(t.vertices) for t in mesh.loop_triangles])
+    jaw = [Vector(p) for p in JAW]
+    columns, rows = 17, 4
+    grid = []
+    for row in range(rows):
+        t = (0, .34, .70, 1)[row]
+        line = []
+        for c in range(columns):
+            side = 2 * c / (columns - 1) - 1
+            k = abs(side) * (len(jaw) - 1)
+            i = min(len(jaw) - 2, int(k))
+            rim = jaw[i].lerp(jaw[i + 1], k - i)
+            rim = Vector((math.copysign(rim.x, side), rim.y, rim.z))
+            nearest = surface.find_nearest(rim, .006)[0]
+            if nearest is not None:
+                rim = rim.lerp(nearest, .7)
+            rim += Vector((0, .0012, .0042))  # tucked up behind the face's edge, hiding it
+            angle = side * math.radians(105)
+            neck = Vector((.0275 * math.sin(angle), -.0710 - .0315 * math.cos(angle), 1.4370 - .0110 * math.cos(angle)))
+            point = rim.lerp(neck, t)
+            point.z -= (0, .0042, .0024, 0)[row] * (1 - .5 * abs(side))  # a rounded underside
+            line.append(point)
+        grid.append(line)
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    uv = bm.loops.layers.uv.active
+    verts = [[bm.verts.new(p) for p in line] for line in grid]
+    made = []
+    for r in range(rows - 1):
+        patch = PATCHES['chin' if r == 0 else 'chinshade'][0]
+        for c in range(columns - 1):
+            face = bm.faces.new((verts[r][c], verts[r][c + 1], verts[r + 1][c + 1], verts[r + 1][c]))
+            face.normal_update()
+            if face.normal.z > 0:
+                face.normal_flip()
+            for n, loop in enumerate(face.loops):
+                loop[uv].uv = (patch[0] + .003 * (n % 2), patch[1] + .003 * (n // 2))
+            face.smooth = True
+            made.append(face)
+    bm.to_mesh(mesh)
+    bm.free()
+    head.vertex_groups['Head'].add(list(range(len(mesh.vertices))), 1.0, 'REPLACE')
+    print('chin faces', len(made))
+
+
 def apply_rig_shoulders(rig, heads):
     bpy.context.view_layer.objects.active = rig
     bpy.ops.object.mode_set(mode='EDIT')
@@ -700,7 +828,7 @@ def apply_rig_shoulders(rig, heads):
         bone.translate(head - bone.head)
     for bone in edit:
         child = CHAIN.get(bone.name)
-        if child and bone.name.endswith(('Shoulder', 'Arm')):
+        if child and (bone.name in heads or child in heads):
             bone.length = max(.01, (edit[child].head - bone.head).dot(bone.y_axis))
     bpy.ops.object.mode_set(mode='OBJECT')
 
@@ -730,7 +858,7 @@ def animation_offsets(host, heads):
     return '\n'.join(lines) + '\n'
 
 
-def run(host, base, head_source, output, shoulder=None, joint=None, hip=None):
+def run(host, base, head_source, output, shoulder=None, joint=None, hip=None, arms=None):
     output.mkdir(parents=True, exist_ok=True)
     _, skeleton = scout_skeleton(host)
     high = bpy.data.objects['GEO-Amber-High']
@@ -782,6 +910,10 @@ def run(host, base, head_source, output, shoulder=None, joint=None, hip=None):
         shift, heads = move_shoulders(rig, rows, back, *shoulder)
         for vertex, point, move in zip(mesh.vertices, back, shift):
             vertex.co = point + move
+    arm_fit = ArmFit(rig, heads, *arms) if arms else None
+    if arm_fit:
+        for vertex, row in zip(mesh.vertices, rows):
+            vertex.co = arm_fit.move(vertex.co, row)
     body.shape_key_add(name='Basis')
     source_key = body.shape_key_add(name='Amber source pose', from_mix=False)
     for index, point in enumerate(source):
@@ -791,13 +923,18 @@ def run(host, base, head_source, output, shoulder=None, joint=None, hip=None):
     rows = follow_thighs(body, rows, rig.data.bones['LLeg'].head_local.copy())
 
     head = extract_head(head_source, collection, rig)
-    clothes = dress(collection, rig, matrices, tree, source, rows, placing, back, shift)
+    add_chin(head)
+    clothes = dress(collection, rig, matrices, tree, source, rows, placing, back, shift, arm_fit)
     for obj in (body, head, *clothes):
         skin(obj, rig)
     if joint:
         place_joint(rig, heads, joint)
     if hip is not None:
         place_hips(rig, heads, hip)
+    if arm_fit:
+        for side in 'LR':
+            for bone in rig.data.bones[side + 'Arm'].children_recursive:
+                heads[bone.name] = arm_fit.moved(heads.get(bone.name, bone.head_local).copy(), bone.name)
     if heads:
         apply_rig_shoulders(rig, heads)
         (output / 'shoulder-offsets.txt').write_text(animation_offsets(host, heads), encoding='utf-8')
@@ -835,7 +972,9 @@ Body 的形态键 Amber source pose = 原始高模的姿势，烘贴图用。
     print('head vertices', len(head.data.vertices), 'triangles', len(head.data.loop_triangles))
     # Shown in the window's top bar, so an out-of-date window is easy to tell apart.
     shoulder_at, hip_at = rig.data.bones['LArm'].head_local, rig.data.bones['LLeg'].head_local
-    bpy.context.scene.name = f'肩±{shoulder_at.x * 100:.1f}高{shoulder_at.z * 100:.0f} 髋前后{-hip_at.y * 100:.1f}'
+    elbow_at, wrist_at = rig.data.bones['LForearm'].head_local, rig.data.bones['LHand'].head_local
+    bpy.context.scene.name = (f'上臂{(elbow_at - shoulder_at).length * 100:.0f} 前臂{(wrist_at - elbow_at).length * 100:.0f} '
+                              f'肩±{shoulder_at.x * 100:.1f} 髋{-hip_at.y * 100:.1f}')
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=str(output / 'amber-body.blend'))
     (output / '打开新身体.cmd').write_text(
@@ -849,6 +988,7 @@ if __name__ == '__main__':
     parser.add_argument('--shoulder', nargs=2, type=float, metavar=('HALF_WIDTH', 'HEIGHT'))
     parser.add_argument('--joint', nargs=3, type=float, metavar=('X', 'Y', 'Z'))
     parser.add_argument('--hip', type=float, metavar='Y')
+    parser.add_argument('--arms', nargs=3, type=float, metavar=('UPPER', 'FORE', 'HAND'))
     options = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
     run(*(path.resolve() for path in options.paths), shoulder=options.shoulder, joint=options.joint,
-        hip=options.hip)
+        hip=options.hip, arms=options.arms)

@@ -14,7 +14,7 @@ import sys
 
 import bmesh
 import bpy
-from mathutils import Vector
+from mathutils import Vector, noise
 from mathutils.bvhtree import BVHTree
 from mathutils.geometry import barycentric_transform
 import numpy as np
@@ -23,12 +23,14 @@ SIZE = 2048
 # Quadrants as (u, v) of the lower left corner.
 TORSO, LEGS, OUTFIT, HEAD = (0, .5), (0, 0), (.5, 0), (.5, .5)
 # A small corner of the outfit quadrant holds flat colours for the inside of cloth.
-PATCHES = {'brown': ((.986, .004), (46, 33, 26)), 'charcoal': ((.986, .020), (27, 28, 29)),
-           'leather': ((.986, .036), (34, 31, 29)), 'silver': ((.986, .052), (142, 144, 140))}
+PATCHES = {'charcoal': ((.986, .020), (27, 28, 29)),
+           'leather': ((.986, .036), (34, 31, 29)), 'silver': ((.986, .052), (142, 144, 140)),
+           # The jaw floor's two tones; their colour is taken from her face when painting.
+           'chin': ((.986, .068), (205, 165, 148)), 'chinshade': ((.986, .084), (178, 134, 122))}
 # Straps too thin to paint from the high-poly take one colour throughout.
 PLAIN = {'ThighBand': 'leather', 'Garter0': 'leather', 'Garter1': 'leather', 'GarterTip0': 'silver',
          'GarterTip1': 'silver', 'LBootTop': 'charcoal', 'RBootTop': 'charcoal'}
-LINED = {'CoatTails': 'brown', 'FrontFlap': 'charcoal', 'CowlFront': 'charcoal',
+LINED = {'CoatTails': 'charcoal', 'FrontFlap': 'charcoal', 'CowlFront': 'charcoal',
          'CowlBack': 'charcoal'}
 
 
@@ -237,6 +239,79 @@ def fill(colour, known, rounds):
     return colour
 
 
+# Right half of her jawline (x, y, z), from the chin back toward the ear.
+JAW = ((0, -.1465, 1.4235), (.015, -.1420, 1.4250), (.028, -.1310, 1.4295), (.040, -.1130, 1.4385),
+       (.049, -.0930, 1.4495))
+
+
+def jaw_height(x):
+    x = abs(x)
+    for (x0, _, z0), (x1, _, z1) in zip(JAW, JAW[1:]):
+        if x <= x1:
+            return z0 + (z1 - z0) * max(0.0, x - x0) / (x1 - x0)
+    return JAW[-1][2]
+
+
+def along_jaw(point, margin):
+    """Whether a head position sits in the strip just above the jawline."""
+    return point.y < -.085 and abs(point.x) < .050 and point.z < jaw_height(point.x) + margin
+
+
+def clean_jaw(head, atlas, tone):
+    """Repaint dark remnants of the old scarf cut along the jaw with skin."""
+    mesh = head.data
+    mesh.calc_loop_triangles()
+    layer = mesh.uv_layers['UVMap'].uv
+    count = 0
+    for triangle in mesh.loop_triangles:
+        centre = triangle.center
+        if not along_jaw(centre, .0075):
+            continue
+        a, b, c = (np.array(layer[i].vector) * SIZE for i in triangle.loops)
+        low = np.floor(np.minimum(np.minimum(a, b), c)).astype(int) - 2
+        high = np.ceil(np.maximum(np.maximum(a, b), c)).astype(int) + 2
+        low, high = low.clip(SIZE // 2, SIZE - 1), high.clip(SIZE // 2, SIZE - 1)
+        block = atlas[low[1]:high[1] + 1, low[0]:high[0] + 1]
+        dark = block[..., :3].sum(-1) < .80 * tone.sum()
+        block[..., :3][dark] = tone * .97
+        count += int(dark.sum())
+    return count
+
+
+def black_leather(point, normal):
+    """Glossy black leather: broad highlights where the folds turn to a light."""
+    angle = math.atan2(point.x, .035 - point.y)
+    # Long soft wrinkles, stretched down the length of the coat.
+    wrinkle = noise.noise(Vector((angle * 7.0, point.z * 5.5, .3)))
+    fine = noise.noise(Vector((angle * 17.0, point.z * 16.0, 4.1)))
+    bent = (normal + Vector((wrinkle * .55 + fine * .2, wrinkle * .2, fine * .25))).normalized()
+    sheen = 0.0
+    for light, strength in (((-.45, -.75, .48), .9), ((.40, .82, .40), 1.0), ((-.95, .15, .27), .6)):
+        sheen = max(sheen, strength * max(0.0, bent.dot(Vector(light).normalized())) ** 16)
+    ridge = max(0.0, math.sin(angle * 9))  # the pleats the mesh has
+    shade = .70 + .45 * ridge + .30 * max(0.0, wrinkle)
+    colour = np.array((.047, .046, .047), dtype=np.float32) * shade
+    colour += np.array((.38, .39, .41), dtype=np.float32) * sheen * (.55 + .45 * max(0.0, wrinkle + .5))
+    return np.clip(colour, 0, 1)
+
+
+def face_tone(head, pixels):
+    """The skin colour of her chin, from the head's own texture."""
+    mesh = head.data
+    layer = mesh.uv_layers['UVMap'].uv
+    samples = []
+    for polygon in mesh.polygons:
+        centre = polygon.center
+        if abs(centre.x) < .022 and centre.y < -.130 and 1.428 < centre.z < 1.465:
+            for loop in polygon.loop_indices:
+                u, v = layer[loop].vector
+                if .5 <= u < 1 and .5 <= v < 1:
+                    samples.append(pixels[int(v * SIZE), int(u * SIZE), :3])
+    samples = np.array(samples)
+    bright = samples[samples.sum(1) >= np.percentile(samples.sum(1), 55)]
+    return np.median(bright, axis=0)
+
+
 def run(head_atlas, output):
     scene = bpy.context.scene
     bpy.context.view_layer.layer_collection.children['参考高模'].hide_viewport = False
@@ -278,15 +353,28 @@ def run(head_atlas, output):
     # Her bare thighs are painted clean: the straps over them are geometry.
     skin = lookup.skin_tone()
     boot = np.array((.075, .072, .070), dtype=np.float32)
+    hem = np.array((.100, .098, .096), dtype=np.float32)
 
     light = Vector((-.35, -.7, .6)).normalized()
 
     def bare(normal):
         return np.minimum(1.0, skin * (.97 + .08 * max(0.0, normal.dot(light))))
 
+    source = bpy.data.images.load(str(head_atlas))
+    source.scale(SIZE, SIZE)
+    head_pixels = pixels_of(source)
+    chin = face_tone(head, head_pixels)
+
     def body_colour(point, normal):
-        if (-.34 < point.x < -.150 and point.z > 1.265) or (-.168 < point.x < -.128 and point.z > 1.338):
-            return bare(normal)  # her right upper arm; the source texture has seams here
+        if point.z > 1.372 and abs(point.x) < .062:
+            # Her neck, matched to the face, in the chin's shadow toward the top.
+            return chin * (.97 - .05 * max(0.0, min(1.0, (point.z - 1.39) / .04)))
+        # Her right shoulder is bare outside the top's armhole: an oval edge with a dark hem.
+        edge = -(.106 + .048 * max(0.0, (1.298 - point.z) / .040) ** 2)
+        if point.z > 1.256 and -.34 < point.x < edge:
+            return bare(normal)  # the source texture has seams across this arm
+        if point.z > 1.250 and edge <= point.x < edge + .011:
+            return hem
         if .776 < point.z <= .800 and abs(point.x) < .19:
             return boot  # under the boot's turned top
         if .874 <= point.z < .905 and abs(point.x) < .19:
@@ -309,6 +397,11 @@ def run(head_atlas, output):
                     layer[loop].vector = (u + .003 * (corner % 2), v + .003 * (corner // 2 % 2))
             continue
         stand_in = proxy(obj, None)
+        if obj.name[len('CLO-Amber-'):] in ('CoatTails', 'FrontFlap'):
+            paint(obj, [v.co.copy() for v in stand_in.data.vertices],
+                  [v.normal.copy() for v in stand_in.data.vertices], black_leather, colour, done)
+            bpy.data.objects.remove(stand_in)
+            continue
         if obj.name == 'CLO-Amber-Cowl':
             # The wrap has no counterpart to sample: scarf cloth with painted folds.
             cloth = lookup.tone(Vector((0, -.12, 1.315)))
@@ -329,13 +422,14 @@ def run(head_atlas, output):
     image = bpy.data.images.new('Amber atlas', SIZE, SIZE, alpha=True)
     atlas = np.ones((SIZE, SIZE, 4), dtype=np.float32)
     atlas[..., :3] = colour
-    source = bpy.data.images.load(str(head_atlas))
-    source.scale(SIZE, SIZE)
     half = SIZE // 2
-    atlas[half:, half:] = pixels_of(source)[half:, half:]  # rows run bottom up
-    for (u, v), colour in PATCHES.values():
-        x, y = int(u * SIZE) - 6, int(v * SIZE) - 6
-        atlas[max(0, y):y + 22, x:x + 22] = (*[c / 255 for c in colour], 1)
+    atlas[half:, half:] = head_pixels[half:, half:]  # rows run bottom up
+    under = chin * np.array((.94, .92, .92), dtype=np.float32)  # one soft shadow under the jaw
+    tones = {'chin': under, 'chinshade': under}
+    print('jaw texels cleaned', clean_jaw(head, atlas, chin))
+    for name, ((u, v), flat) in PATCHES.items():
+        x, y = int(u * SIZE) - 4, int(v * SIZE) - 4
+        atlas[max(0, y):y + 15, x:x + 15] = (*tones.get(name, [c / 255 for c in flat]), 1)
     atlas[..., 3] = 1
     image.pixels.foreach_set(atlas.ravel())
     image.filepath_raw = str(output / 'amber-atlas.png')

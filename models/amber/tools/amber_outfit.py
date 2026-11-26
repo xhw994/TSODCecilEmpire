@@ -184,7 +184,7 @@ def cowl(source):
 
 def coat_tails(source):
     """The tattered skirt behind and at the sides, open in front."""
-    columns, rows_count = 25, 9
+    columns, rows_count = 37, 9
     top = 1.005
     angles = [58 + (360 - 116) * c / (columns - 1) for c in range(columns)]
     hems, tracks = [], []
@@ -206,6 +206,7 @@ def coat_tails(source):
     # Keep the ragged outline but no needles.
     smoothed = [sorted(hems[max(0, c - 1):c + 2])[len(hems[max(0, c - 1):c + 2]) // 2] for c in range(columns)]
     hems = [min(.74, (h + 2 * s) / 3) for h, s in zip(hems, smoothed)]
+    hems = [max(h, .60) if a > 180 else h for h, a in zip(hems, angles)]  # no long tail on her right
     radii = []
     for r in range(rows_count):
         t = r / (rows_count - 1)
@@ -218,9 +219,20 @@ def coat_tails(source):
             d = heading(angles[c])
             # Stand clear of the hips: the body is fuller than the source here.
             clear = max(source.skin(Vector((0, AXIS_Y, z + dz)), d, .42) for dz in (-.03, 0, .03))
-            line.append(max(radius, clear + .016))
+            radius = max(radius, clear + .016)
+            if angles[c] > 180:  # her right side falls close to the leg instead of standing out
+                side = smooth(angles[c], 180, 225)
+                hips = source.skin(Vector((0, AXIS_Y, .88)), d, .42)
+                close = max(clear + .014, min(radius, hips + .018))
+                radius = radius + (close - radius) * side
+            line.append(radius)
         radii.append(line)
     radii = median_filter(median_filter(radii, False), False)
+    for c, degrees in enumerate(angles):  # over the boot tops, after the smoothing
+        cuff = source.skin(Vector((0, AXIS_Y, .788)), heading(degrees), .42) + .036
+        for r in range(rows_count):
+            if abs(top + (hems[c] - top) * r / (rows_count - 1) - .788) < .048:
+                radii[r][c] = max(radii[r][c], cuff)
     rows = []
     for r in range(rows_count):
         t = r / (rows_count - 1)
@@ -228,8 +240,9 @@ def coat_tails(source):
         for c, degrees in enumerate(angles):
             z = top + (hems[c] - top) * t
             if r == rows_count - 1:
-                z += (.050, -.030, .018, -.012, .040, -.045, .006, -.020)[c % 8]  # torn edge
-            row.append(Vector((0, AXIS_Y, z)) + heading(degrees) * (radii[r][c] + .002))
+                z += (.026, -.012, .010, -.006, .022, -.018, .004, -.010)[c % 8]  # torn edge
+            pleat = .010 * math.sin(math.radians(degrees) * 9) * smooth(t, .05, .6)
+            row.append(Vector((0, AXIS_Y, z)) + heading(degrees) * (radii[r][c] + .002 + pleat))
         rows.append(row)
     mesh = grid_mesh('CoatTails', rows, thickness=.004)
 
@@ -302,11 +315,11 @@ def rigid(bone):
 def pouches(source):
     pieces = []
 
-    def placed(name, degrees, z, width, height, depth, bone, centre_x=0.0):
+    def placed(name, degrees, z, width, height, depth, bone, centre_x=0.0, out=0.0):
         d = heading(degrees)
         centre = Vector((centre_x, AXIS_Y, z))
         reach = source.outer(centre, d, .35) or .13
-        middle = centre + d * (reach - depth / 2 + .004)
+        middle = centre + d * (reach - depth / 2 + .004 + out)
         right = Vector((-d.y, d.x, 0))
         pieces.append((name, box_mesh(name, middle, right, d, (width, depth, height), .007), rigid(bone)))
         # The flap over the top.
@@ -319,7 +332,7 @@ def pouches(source):
     placed('PouchBackLeft', 147, 1.000, .055, .092, .034, 'Pelvis')
     placed('PouchBackRight', -122, .990, .052, .115, .032, 'Pelvis')
     placed('PouchFrontRight', -60, 1.005, .062, .095, .036, 'Pelvis')
-    placed('PouchThigh', -88, .862, .060, .118, .034, 'RLeg', centre_x=-.09)
+    placed('PouchThigh', -88, .862, .060, .118, .034, 'RLeg', centre_x=-.09, out=.020)
 
     # Three glass vials in a holder on her left hip.
     for index, degrees in enumerate((80, 93, 106)):
@@ -392,7 +405,8 @@ def limb_pieces(source, joint):
         hip, knee = joint[side + 'Leg'], joint[side + 'Shin']
         # The boot's turned top, just above its upper strap.
         spans = tuple((hip.z - z) / (hip.z - knee.z) for z in (.800, .789, .777))
-        pieces.append(sleeve(source, side + 'BootTop', hip, knee, spans, columns=18, far=.12, lift=.011,
+        # Front and sides only: behind, the coat covers it and it would poke through.
+        pieces.append(sleeve(source, side + 'BootTop', hip, knee, spans, columns=13, arc=(-115, 115), far=.12, lift=.011,
                              flare=(.006, .005, .002)))
     arm, elbow = joint['LArm'], joint['LForearm']
     pieces.append(sleeve(source, 'Pauldron', arm, elbow, (-.05, .07, .19, .30, .37), columns=11,
@@ -422,11 +436,12 @@ def cowl_wrap():
     lower the front sits than the back, and the weights that carry the ring.
     """
     rings = ((1.322, .090, .080, -.058, .022, {'Ribcage': 1.0}),
-             (1.350, .071, .067, -.060, .020, {'Ribcage': .6, 'Neck': .4}),
-             (1.368, .056, .056, -.063, .016, {'Neck': .7, 'Ribcage': .3}),
-             (1.386, .064, .063, -.064, .016, {'Neck': 1.0}),
-             (1.402, .048, .050, -.068, .018, {'Neck': .85, 'Head': .15}),
-             (1.418, .047, .049, -.070, .020, {'Neck': .65, 'Head': .35}))
+             (1.350, .070, .066, -.060, .020, {'Ribcage': .6, 'Neck': .4}),
+             (1.367, .054, .055, -.064, .017, {'Neck': .6, 'Ribcage': .4}),
+             (1.386, .060, .061, -.066, .018, {'Neck': .85, 'Ribcage': .15}),
+             (1.402, .046, .049, -.070, .018, {'Neck': .85, 'Head': .15}),
+             (1.420, .043, .047, -.071, .018, {'Neck': .55, 'Head': .45}),
+             (1.434, .041, .046, -.072, .019, {'Neck': .25, 'Head': .75}))
     columns = 24
     rows, weights = [], []
     for index, (z, half, depth, y, tilt, row_weights) in enumerate(rings):
@@ -437,14 +452,7 @@ def cowl_wrap():
             row.append(Vector((half * crease * math.sin(angle), y - depth * crease * math.cos(angle),
                                z - tilt * math.cos(angle))))
         rows.append(row)
-        # The chin lifts away from the neck in the game's poses, so the front of
-        # the upper folds goes with the head.
-        chin = (0, 0, 0, .35, .65, .80)[index]
-        for c in range(columns):
-            front = chin * ((1 + math.cos(math.tau * c / columns)) / 2) ** .6
-            mixed = {bone: value * (1 - front) for bone, value in row_weights.items()}
-            mixed['Head'] = mixed.get('Head', 0) + front
-            weights.append(mixed)
+        weights += [row_weights] * columns
     last = rings[-1]
     rows.append([Vector((p.x * .86, last[3] + (p.y - last[3]) * .86, p.z - .004)) for p in rows[-1]])
     weights += weights[-columns:]
