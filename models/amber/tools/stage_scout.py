@@ -21,6 +21,7 @@ UNIT = 'UNIT_TSOD_SCOUT_AMBER'
 PACKAGE = 'units/tsod_ce_amber'
 XLP = ASSET + '.xlp'
 UNIT_BINS = 'Unit_Bins.artdef'
+ALBEDO_SIZE = 1024  # game color texture; the source atlas stays at 4096
 
 
 def read(path):
@@ -189,7 +190,7 @@ def texture_assets(pantry, host, tripo, albedo_path, rebuilt, smart_head=None):
     px[:, :, :2] *= .62
     px /= np.maximum(np.linalg.norm(px, axis=2, keepdims=True), .001)
     normal = Image.fromarray(np.round(np.clip(px * .5 + .5, 0, 1) * 255).astype(np.uint8)).convert('RGBA')
-    albedo = Image.open(albedo_path).convert('RGBA')
+    albedo = Image.open(albedo_path).convert('RGBA').resize((ALBEDO_SIZE, ALBEDO_SIZE), Image.Resampling.BOX)
     albedo.putalpha(255)
     maps = {'BaseColor': ('a', albedo), 'Normal': ('n', normal),
             'Gloss': ('g', rough_metal.getchannel('G').resize((512, 512), Image.Resampling.BOX).point(lambda v: round(.77 * 255 - .70 * v))),
