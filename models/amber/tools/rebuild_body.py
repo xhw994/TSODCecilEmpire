@@ -33,6 +33,7 @@ from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import amber_outfit
 from bind_scout import (BONE_AXIS, TO_GAME, UNIT_SCALE, amber_landmarks, create_armature, quantize,
                         scout_skeleton, smooth)
 
@@ -444,6 +445,76 @@ def extract_head(source_blend, collection, rig):
     return head
 
 
+def dress(collection, rig, matrices, high_tree, source, rows, placing, bind, shift):
+    """Create the outfit: laid out in the source pose, bound with the body's matrices.
+
+    `placing` are the weights the body was placed with; pieces that lie on the
+    body must go back to the bind pose by the same ones, whatever they skin with.
+    """
+    body = bpy.data.objects['GEO-Amber-Body']
+    faces = [list(p.vertices) for p in body.data.polygons]
+    queries = amber_outfit.Source(high_tree, BVHTree.FromPolygons(source, faces), source, rows)
+    near = KDTree(len(bind))
+    for index, point in enumerate(bind):
+        near.insert(point, index)
+    near.balance()
+    made = []
+    for name, mesh, weigh in amber_outfit.pieces(queries, amber_landmarks()):
+        obj = bpy.data.objects.new('CLO-Amber-' + name, mesh)
+        collection.objects.link(obj)
+        laid = [v.co.copy() for v in mesh.vertices]
+        groups, placed = {}, []
+        for index, point in enumerate(laid):
+            weights = weigh(point)
+            row = quantize(dict(weights) if isinstance(weights, dict) else {b: w for b, w in weights})
+            for bone, value in row:
+                if bone not in groups:
+                    groups[bone] = obj.vertex_groups.new(name=bone)
+                groups[bone].add([index], value / 255, 'REPLACE')
+            carrier = placing[queries.near.find(point)[1]] if weigh == queries.borrowed else [(b, v / 255)
+                                                                                            for b, v in row]
+            at = blended(matrices, carrier).inverted() @ point
+            placed.append(at + (shift[near.find(at)[1]] if shift else Vector((0, 0, 0))))
+        for vertex, point in zip(mesh.vertices, placed):
+            vertex.co = point
+        obj.shape_key_add(name='Basis')
+        key = obj.shape_key_add(name='Amber source pose', from_mix=False)
+        for index, point in enumerate(laid):
+            key.data[index].co = point
+        key.value = 0.0
+        made.append(obj)
+    final = [v.co.copy() for v in body.data.vertices]
+    surface = BVHTree.FromPolygons(final, faces)
+    closest = KDTree(len(final))
+    for index, point in enumerate(final):
+        closest.insert(point, index)
+    closest.balance()
+    straps = [(name, mesh, None) for name, mesh in amber_outfit.thigh_straps(surface, final)]
+    for name, mesh, own in straps + amber_outfit.cowl_wrap():
+        obj = bpy.data.objects.new('CLO-Amber-' + name, mesh)
+        collection.objects.link(obj)
+        groups, laid = {}, []
+        for vertex in mesh.vertices:
+            row = rows[closest.find(vertex.co)[1]] if own is None else \
+                [(b, v / 255) for b, v in quantize(own[vertex.index])]
+            for bone, value in row:
+                if bone not in groups:
+                    groups[bone] = obj.vertex_groups.new(name=bone)
+                groups[bone].add([vertex.index], value, 'REPLACE')
+            # Where this vertex sits on the high-poly, for painting it.
+            laid.append(blended(matrices, row) @ vertex.co)
+        obj.shape_key_add(name='Basis')
+        key = obj.shape_key_add(name='Amber source pose', from_mix=False)
+        for index, point in enumerate(laid):
+            key.data[index].co = point
+        key.value = 0.0
+        made.append(obj)
+    for obj in made:
+        obj.data.calc_loop_triangles()
+    print('outfit pieces', len(made), 'triangles', sum(len(o.data.loop_triangles) for o in made))
+    return made
+
+
 def skin(obj, rig):
     obj.parent = rig
     modifier = obj.modifiers.new('Scout skin', 'ARMATURE')
@@ -706,7 +777,7 @@ def run(host, base, head_source, output, shoulder=None, joint=None, hip=None):
 
     # The source pose keeps the same topology in Amber's own pose, for baking her textures.
     source = [m @ point for m, point in zip(skins, back)]
-    heads = {}
+    heads, shift = {}, None
     if shoulder:
         shift, heads = move_shoulders(rig, rows, back, *shoulder)
         for vertex, point, move in zip(mesh.vertices, back, shift):
@@ -716,10 +787,12 @@ def run(host, base, head_source, output, shoulder=None, joint=None, hip=None):
     for index, point in enumerate(source):
         source_key.data[index].co = point
     source_key.value = 0.0
+    placing = rows
     rows = follow_thighs(body, rows, rig.data.bones['LLeg'].head_local.copy())
 
     head = extract_head(head_source, collection, rig)
-    for obj in (body, head):
+    clothes = dress(collection, rig, matrices, tree, source, rows, placing, back, shift)
+    for obj in (body, head, *clothes):
         skin(obj, rig)
     if joint:
         place_joint(rig, heads, joint)
