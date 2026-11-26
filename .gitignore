@@ -10,3 +10,5 @@ cooker.log
 /models/amber/*
 !/models/amber/tools/
 __pycache__/
+/models/amber/tools/*.exe
+/models/amber/tools/*.exe.config
