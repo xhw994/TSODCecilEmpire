@@ -6,3 +6,7 @@ cooker.log
 /art/generated/
 .claude/
 /docs/
+# Amber model: working files stay on this machine, the build scripts are tracked
+/models/amber/*
+!/models/amber/tools/
+__pycache__/
