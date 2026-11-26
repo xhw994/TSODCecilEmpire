@@ -1,0 +1,582 @@
+"""Rebuild Amber's body on the topology and skin weights of the SDK female body.
+
+The base body already fits the game skeleton. It is posed into Amber's T pose,
+wrapped onto the high-poly source, then taken back to the bind pose with the
+inverse of the same skin matrices, so topology and weights stay untouched.
+
+    blender --background amber-working.blend --python tools/rebuild_body.py -- \
+        civ6/_local/Scout_Root.cn6 civ6/_local/BaseFemale_body_Full_01.cn6 \
+        smart-weight/amber-scout-rig.blend body-v2
+"""
+
+import math
+from pathlib import Path
+import shlex
+import sys
+
+import bmesh
+import bpy
+from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from bind_scout import (TO_GAME, UNIT_SCALE, amber_landmarks, create_armature, quantize,
+                        scout_skeleton, smooth)
+
+# Bones that only the engine uses; hidden so the skeleton reads as a body.
+HELPERS = ('Ik', 'Inven', 'Lure', 'Scout_Armor', 'Root')
+CHAIN = {'Pelvis': 'Spine1', 'Spine1': 'Ribcage', 'Ribcage': 'Neck', 'Neck': 'Head'}
+for _side in 'LR':
+    for _a, _b in (('Shoulder', 'Arm'), ('Arm', 'Forearm'), ('Forearm', 'Hand'), ('Hand', 'Finger21'),
+                   ('Leg', 'Shin'), ('Shin', 'Foot'), ('Foot', 'Toe1'), ('Finger11', 'Finger12'),
+                   ('Finger12', 'Finger13'), ('Finger21', 'Finger22'), ('Finger31', 'Finger32')):
+        CHAIN[_side + _a] = _side + _b
+
+
+def connected_rig(collection, skeleton):
+    """The game skeleton, drawn joint to joint. Heads and orientations stay as the game has them."""
+    rig = create_armature(collection, skeleton)
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.object.mode_set(mode='EDIT')
+    bones = rig.data.edit_bones
+    for bone in bones:
+        child = CHAIN.get(bone.name)
+        if child:
+            bone.length = max(.01, (bones[child].head - bone.head).dot(bone.y_axis))
+        elif 'Finger' in bone.name:
+            bone.length = .03
+        elif 'Twist' in bone.name:
+            bone.length = .04
+    bpy.ops.object.mode_set(mode='OBJECT')
+    body, twist, helper = (rig.data.collections.new(name) for name in ('身体', '扭转', '引擎辅助'))
+    for bone in rig.data.bones:
+        target = helper if bone.name.startswith(HELPERS) else twist if 'Twist' in bone.name else body
+        target.assign(bone)
+    helper.is_visible = twist.is_visible = False
+    rig.data.display_type = 'OCTAHEDRAL'
+    rig.show_in_front = True
+    return rig
+
+
+def import_cn6(path, name, collection):
+    rows = path.read_text(encoding='utf-8', errors='replace').splitlines()
+    index = rows.index('skeleton') + 1
+    names = []
+    while rows[index] and rows[index][0].isdigit():
+        names.append(shlex.split(rows[index])[1])
+        index += 1
+    start = rows.index('vertices', index) + 1
+    end = rows.index('triangles', start)
+    back = TO_GAME.inverted().to_3x3()
+    points, weights = [], []
+    for row in rows[start:end]:
+        fields = row.split()
+        points.append(back @ Vector(map(float, fields[:3])) / UNIT_SCALE)
+        weights.append([(names[int(a)], int(b) / 255) for a, b in zip(fields[-16:-8], fields[-8:]) if int(b)])
+    faces = []
+    for row in rows[end + 1:]:
+        if not row or not row[0].isdigit():
+            break
+        faces.append(tuple(map(int, row.split()[:3])))
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(points, [], faces)
+    obj = bpy.data.objects.new(name, mesh)
+    collection.objects.link(obj)
+    groups = {}
+    for vertex, row in enumerate(weights):
+        for bone, weight in row:
+            if bone not in groups:
+                groups[bone] = obj.vertex_groups.new(name=bone)
+            groups[bone].add([vertex], weight, 'REPLACE')
+    return obj
+
+
+def quads_and_subdivide(obj):
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
+    bmesh.ops.join_triangles(bm, faces=bm.faces, angle_face_threshold=.9, angle_shape_threshold=1.05)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(obj.data)
+    bm.free()
+    modifier = obj.modifiers.new('subdivide', 'SUBSURF')
+    modifier.levels = 1
+    bpy.context.view_layer.objects.active = obj
+    obj.select_set(True)
+    bpy.ops.object.modifier_apply(modifier=modifier.name)
+
+
+def vertex_weights(obj):
+    """Four influences per vertex, quantized the way the exporter writes them."""
+    names = [group.name for group in obj.vertex_groups]
+    rows = [quantize({names[g.group]: g.weight for g in v.groups}) for v in obj.data.vertices]
+    obj.vertex_groups.clear()
+    groups = {}
+    for index, row in enumerate(rows):
+        for bone, value in row:
+            if bone not in groups:
+                groups[bone] = obj.vertex_groups.new(name=bone)
+            groups[bone].add([index], value / 255, 'REPLACE')
+    return [[(bone, value / 255) for bone, value in row] for row in rows]
+
+
+def segment(start, end, new_start, new_end, uniform=False, twist=0.0):
+    """Affine map taking the segment start->end onto new_start->new_end."""
+    before, after = end - start, new_end - new_start
+    axis = before.normalized()
+    ratio = after.length / before.length
+    if uniform:
+        stretch = Matrix.Scale(ratio, 3)
+    else:
+        stretch = Matrix.Identity(3) + (ratio - 1) * Matrix(tuple(tuple(axis[i] * axis[j] for j in range(3))
+                                                                  for i in range(3)))
+    turn = Matrix.Rotation(twist, 3, after.normalized()) @ before.rotation_difference(after).to_matrix()
+    return Matrix.Translation(new_start) @ (turn @ stretch).to_4x4() @ Matrix.Translation(-start)
+
+
+def hand_twist(joint, source, side):
+    """Roll that puts the base hand's thumb forward, as Amber holds it."""
+    wrist, tip = joint[side + 'Hand'], joint[side + 'Fingertip']
+    new_wrist, new_tip = source[side + 'Hand'], source[side + 'Fingertip']
+    swing = (tip - wrist).rotation_difference(new_tip - new_wrist)
+    axis = (new_tip - new_wrist).normalized()
+    thumb = swing @ (joint[side + 'Finger12'] - wrist)
+    flat = lambda v: (v - axis * v.dot(axis)).normalized()
+    have, want = flat(thumb), flat(Vector((0, -1, -.25)))
+    return have.angle(want) * (1 if have.cross(want).dot(axis) > 0 else -1)
+
+
+def pose_matrices(rig):
+    """Per bone: bind pose -> Amber's source pose."""
+    joint = {bone.name: bone.head_local.copy() for bone in rig.data.bones}
+    source = amber_landmarks()
+    for side in 'LR':
+        joint[side + 'Fingertip'] = (joint[side + 'Finger32'] + joint[side + 'Finger22']) / 2
+    matrices = {name: Matrix.Translation(source[name] - joint[name])
+                for name in ('Pelvis', 'Spine1', 'Ribcage', 'Neck', 'Head')}
+    for side in 'LR':
+        for a, b in (('Shoulder', 'Arm'), ('Arm', 'Forearm'), ('Forearm', 'Hand'), ('Leg', 'Shin'),
+                     ('Shin', 'Foot'), ('Foot', 'Toe1')):
+            matrices[side + a] = segment(joint[side + a], joint[side + b], source[side + a], source[side + b])
+        roll = hand_twist(joint, source, side)
+        matrices[side + 'Hand'] = segment(joint[side + 'Hand'], joint[side + 'Fingertip'],
+                                          source[side + 'Hand'], source[side + 'Fingertip'],
+                                          uniform=True, twist=roll)
+        for name, part in (('ForearmTwist01', .33), ('ForearmTwist02', .66)):
+            matrices[side + name] = segment(joint[side + 'Forearm'], joint[side + 'Hand'],
+                                            source[side + 'Forearm'], source[side + 'Hand'], twist=roll * part)
+        matrices[side + 'ArmTwist01'] = matrices[side + 'Arm']
+        matrices[side + 'LegTwist01'] = matrices[side + 'Leg']
+        matrices[side + 'Toe1'] = matrices[side + 'Foot']
+        for finger in ('11', '12', '13', '21', '22', '31', '32'):
+            matrices[side + 'Finger' + finger] = matrices[side + 'Hand']
+    return matrices
+
+
+def blended(matrices, row):
+    total = Matrix(((0,) * 4,) * 4)
+    for bone, weight in row:
+        for i in range(4):
+            total[i] += matrices[bone][i] * weight
+    return total
+
+
+def neighbours(mesh):
+    links = [[] for _ in mesh.vertices]
+    for a, b in (edge.vertices for edge in mesh.edges):
+        links[a].append(b)
+        links[b].append(a)
+    return links
+
+
+def normals_of(mesh, points):
+    result = [Vector((0, 0, 0)) for _ in points]
+    for polygon in mesh.polygons:
+        ids = list(polygon.vertices)
+        # Newell's method handles non-planar quads.
+        normal = Vector((0, 0, 0))
+        for a, b in zip(ids, ids[1:] + ids[:1]):
+            p, q = points[a], points[b]
+            normal += Vector(((p.y - q.y) * (p.z + q.z), (p.z - q.z) * (p.x + q.x), (p.x - q.x) * (p.y + q.y)))
+        for index in ids:
+            result[index] += normal
+    return [n.normalized() for n in result]
+
+
+def surface_target(tree, point, normal):
+    """The first outward-facing surface met from just inside the body, else a compatible nearest point."""
+    origin = point - normal * .035
+    travelled = 0.0
+    while travelled < .075:
+        hit, hit_normal, _, distance = tree.ray_cast(origin, normal, .075 - travelled)
+        if hit is None:
+            break
+        if hit_normal.dot(normal) > .25:
+            return hit
+        travelled += distance + 1e-4
+        origin = hit + normal * 1e-4
+    hit, hit_normal, _, distance = tree.find_nearest(point, .045)
+    if hit is not None and hit_normal.dot(normal) > .35:
+        return hit
+    return None
+
+
+def reach(rows, bind):
+    """How far each vertex may leave the base body, inward and outward, in metres.
+
+    The base anatomy stays; the fit only nudges it toward Amber's proportions,
+    so clothing in the source (cowl, pouches, coat) cannot reshape the body.
+    """
+    limits = []
+    for row, point in zip(rows, bind):
+        part = {'arm': 0, 'leg': 0, 'foot': 0, 'torso': 0}
+        for bone, weight in row:
+            name = bone[1:] if bone[0] in 'LR' else bone
+            kind = ('arm' if name.startswith(('Shoulder', 'Arm', 'Forearm', 'Hand', 'Finger')) else
+                    'leg' if name.startswith(('Leg', 'Shin')) else
+                    'foot' if name.startswith(('Foot', 'Toe')) else 'torso')
+            part[kind] += weight
+        inward = part['arm'] * .004 + part['leg'] * .012 + part['foot'] * .006 + part['torso'] * .015
+        outward = part['arm'] * .006 + part['leg'] * .010 + part['foot'] * .006 + part['torso'] * .014
+        if point.z > 1.15 and abs(point.x) < .27:
+            outward = min(outward, .005)  # under the cowl
+        if .68 < point.z < .98:
+            outward = min(outward, .008)  # under the belt and pouches
+        limits.append((inward, outward))
+    return limits
+
+
+def wrap(mesh, points, hold, limits, tree):
+    """Non-rigid fit: move toward the source surface with a smoothed displacement field."""
+    links = neighbours(mesh)
+    start, facing = list(points), normals_of(mesh, points)
+    for step, (pull, rounds) in enumerate(((.5, 12), (.55, 8), (.6, 5), (.65, 3), (.7, 2), (.7, 1))):
+        normals = normals_of(mesh, points)
+        shift = []
+        for index, point in enumerate(points):
+            target = surface_target(tree, point, normals[index]) if hold[index] < 1 else None
+            shift.append(None if target is None else target - point)
+        known = [s is not None for s in shift]
+        shift = [s if s is not None else Vector((0, 0, 0)) for s in shift]
+        for _ in range(rounds):
+            average = [sum((shift[j] for j in links[i]), Vector((0, 0, 0))) / max(1, len(links[i]))
+                       for i in range(len(points))]
+            shift = [average[i] if not known[i] else shift[i].lerp(average[i], .6) for i in range(len(points))]
+        points = [p + s * pull * (1 - hold[i]) for i, (p, s) in enumerate(zip(points, shift))]
+        # Relax along the surface so the edge loops stay evenly spaced.
+        normals = normals_of(mesh, points)
+        relaxed = list(points)
+        for i, point in enumerate(points):
+            if hold[i] >= 1 or not links[i]:
+                continue
+            move = sum((points[j] for j in links[i]), Vector((0, 0, 0))) / len(links[i]) - point
+            move -= normals[i] * move.dot(normals[i])
+            relaxed[i] = point + move * .35 * (1 - hold[i])
+        points = relaxed
+        for i, (inward, outward) in enumerate(limits):
+            delta = points[i] - start[i]
+            most = outward if delta.dot(facing[i]) > 0 else inward
+            if delta.length > most:
+                points[i] = start[i] + delta * (most / delta.length)
+        print('wrap pass', step + 1, 'matched', sum(known), 'of', len(points))
+    return points
+
+
+def symmetrize(base_points, points):
+    tree = KDTree(len(base_points))
+    for index, point in enumerate(base_points):
+        tree.insert(point, index)
+    tree.balance()
+    result, paired = list(points), 0
+    for index, point in enumerate(base_points):
+        _, other, distance = tree.find(Vector((-point.x, point.y, point.z)))
+        if distance < .006:
+            paired += 1
+            mirrored = Vector((-points[other].x, points[other].y, points[other].z))
+            result[index] = (points[index] + mirrored) / 2
+    print('mirrored pairs', paired, 'of', len(points))
+    return result
+
+
+def add_neck(obj, rows):
+    """Carry the collar opening up into the head with quad rings."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    deform = bm.verts.layers.deform.verify()
+    names = [group.name for group in obj.vertex_groups]
+    for name in ('Neck', 'Head', 'Ribcage'):
+        if name not in names:
+            obj.vertex_groups.new(name=name)
+            names.append(name)
+    edges = [edge for edge in bm.edges if edge.is_boundary]
+    bm.verts.ensure_lookup_table()
+    rim = sorted({v.index for edge in edges for v in edge.verts})
+    collar = {i: bm.verts[i].co.copy() for i in rim}
+    middle = sum(collar.values(), Vector((0, 0, 0))) / len(collar)
+
+    def around(point, half_width, depth, y, z, tilt):
+        angle = math.atan2(point.x - middle.x, middle.y - point.y)  # 0 at the throat
+        return Vector((half_width * math.sin(angle), y - depth * math.cos(angle), z - tilt * math.cos(angle)))
+
+    # Ring shapes and weights follow the neck of the SDK female head, which this
+    # body's collar is cut for: (blend from the collar, half width, depth,
+    # centre y, centre z, front-low tilt, weights).
+    rings = ((.5, .040, .040, -.068, 1.392, .028, [('Neck', 204), ('Ribcage', 51)]),
+             (1.0, .037, .038, -.068, 1.400, .030, [('Neck', 128), ('Head', 127)]),
+             (1.0, .033, .035, -.073, 1.424, .024, [('Neck', 64), ('Head', 191)]),
+             (1.0, .028, .030, -.072, 1.446, .018, [('Head', 255)]))
+    # The SDK collar rides the neck bone alone, to meet a separate head mesh.
+    # Here neck and chest are one surface, so the rim shares the weight.
+    shared = [('Ribcage', 153), ('Neck', 102)]
+    rows = list(rows)
+    for i in rim:
+        vertex = bm.verts[i]
+        vertex[deform].clear()
+        for bone, value in shared:
+            vertex[deform][names.index(bone)] = value / 255
+        rows[i] = [(bone, value / 255) for bone, value in shared]
+    origin = {bm.verts[i]: collar[i] for i in rim}
+    added = []
+    for blend, *shape, row in rings:
+        made = bmesh.ops.extrude_edge_only(bm, edges=edges)['geom']
+        edges = [e for e in made if isinstance(e, bmesh.types.BMEdge)]
+        fresh = {}
+        for vertex in (v for v in made if isinstance(v, bmesh.types.BMVert)):
+            parent = next(e.other_vert(vertex) for e in vertex.link_edges if e.other_vert(vertex) in origin)
+            source = origin[parent]
+            vertex.co = source.lerp(around(source, *shape), blend)
+            vertex[deform].clear()
+            for bone, value in row:
+                vertex[deform][names.index(bone)] = value / 255
+            fresh[vertex] = source
+            added.append([(bone, value / 255) for bone, value in row])
+        origin = fresh
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.verts.index_update()
+    bm.to_mesh(obj.data)
+    bm.free()
+    obj.data.update()
+    return rows + added
+
+
+def extract_head(source_blend, collection, rig):
+    with bpy.data.libraries.load(str(source_blend), link=False) as (_, wanted):
+        wanted.objects = ['GEO-Amber-Scout']
+    full, = wanted.objects
+    mesh = full.data.copy()
+    flag = mesh.attributes['Amber rebuilt head']
+    keep = [entry.value for entry in flag.data]
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bm.verts.ensure_lookup_table()
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not keep[v.index]], context='VERTS')
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=2e-5)
+    # The old stand-in neck is replaced by the body's own neck.
+    seen, stale = set(), []
+    for vertex in bm.verts:
+        if vertex in seen:
+            continue
+        part = [vertex]
+        seen.add(vertex)
+        for current in part:
+            for edge in current.link_edges:
+                other = edge.other_vert(current)
+                if other not in seen:
+                    seen.add(other)
+                    part.append(other)
+        if all(abs(v.co.x) < .035 and v.co.z < 1.436 for v in part) and len(part) > 100:
+            stale += part
+    bmesh.ops.delete(bm, geom=stale, context='VERTS')
+    print('old neck vertices removed', len(stale))
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.name = 'GEO-Amber-Head'
+    head = bpy.data.objects.new(mesh.name, mesh)
+    collection.objects.link(head)
+    head.vertex_groups.clear()
+    head.vertex_groups.new(name='Head').add(list(range(len(mesh.vertices))), 1.0, 'REPLACE')
+    bpy.data.objects.remove(full)
+    return head
+
+
+def skin(obj, rig):
+    obj.parent = rig
+    modifier = obj.modifiers.new('Scout skin', 'ARMATURE')
+    modifier.object = rig
+    modifier.use_deform_preserve_volume = False  # Civ6-style linear skinning.
+    for polygon in obj.data.polygons:
+        polygon.use_smooth = True
+
+
+def bend_test(rig):
+    """A loop that works each joint, for judging topology and weights without game clips."""
+    def sides(bone, axis, degrees, mirrored=False):
+        return [('L' + bone, axis, degrees), ('R' + bone, axis, -degrees if mirrored else degrees)]
+
+    # World axes: X is side to side, Y front to back, Z up. Parents come first.
+    poses = ((1, []),
+             (30, sides('Arm', 'Y', -75, mirrored=True)),
+             (60, sides('Forearm', 'X', -100)),
+             (90, sides('Leg', 'X', -70) + sides('Shin', 'X', 100)),
+             (120, [('Spine1', 'Z', 18), ('Ribcage', 'Z', 18), ('Neck', 'Z', 12), ('Head', 'Z', 20)]),
+             (150, []))
+    rig.animation_data_create()
+    action = bpy.data.actions.new('关节弯曲测试')
+    action.use_fake_user = True
+    rig.animation_data.action = action
+    moved = list(dict.fromkeys(name for _, turns in poses for name, _, _ in turns))
+    for bone in rig.pose.bones:
+        bone.rotation_mode = 'QUATERNION'
+    for frame, turns in poses:
+        for name in moved:
+            rig.pose.bones[name].matrix_basis.identity()
+        bpy.context.view_layer.update()
+        for name, axis, degrees in turns:
+            bone = rig.pose.bones[name]
+            pivot = bone.head.copy()
+            bone.matrix = (Matrix.Translation(pivot) @ Matrix.Rotation(math.radians(degrees), 4, axis)
+                           @ Matrix.Translation(-pivot) @ bone.matrix)
+            bpy.context.view_layer.update()
+        for name in moved:
+            rig.pose.bones[name].keyframe_insert('rotation_quaternion', frame=frame)
+    scene = bpy.context.scene
+    scene.render.fps = 30
+    scene.frame_start, scene.frame_end = 1, poses[-1][0]
+    scene.frame_set(1)
+
+
+def tidy(high, keep):
+    """Leave the new character, plus the high-poly source in a hidden reference collection."""
+    scene = bpy.context.scene
+    reference = bpy.data.collections.new('参考高模')
+    scene.collection.children.link(reference)
+    for collection in list(high.users_collection):
+        collection.objects.unlink(high)
+    reference.objects.link(high)
+    for obj in list(bpy.data.objects):
+        if obj is not high and obj.name not in keep.objects:
+            bpy.data.objects.remove(obj)
+    for collection in list(bpy.data.collections):
+        if collection not in (keep, reference):
+            bpy.data.collections.remove(collection)
+    for text in list(bpy.data.texts):
+        bpy.data.texts.remove(text)
+    high.hide_viewport = False
+    bpy.context.view_layer.layer_collection.children[reference.name].hide_viewport = True
+    bpy.data.orphans_purge(do_recursive=True)
+
+
+def present(body):
+    """Open on a solid view with the body's edge loops and the skeleton showing."""
+    body.show_wire = body.show_all_edges = True
+    for screen in bpy.data.screens:
+        for area in screen.areas:
+            if area.type != 'VIEW_3D':
+                continue
+            space = area.spaces.active
+            space.shading.type = 'SOLID'
+            space.shading.color_type = 'SINGLE'
+            space.shading.single_color = (.62, .56, .52)
+            space.overlay.show_extras = space.overlay.show_floor = False
+            space.overlay.show_axis_x = space.overlay.show_axis_y = False
+            view = space.region_3d
+            view.view_perspective = 'ORTHO'
+            view.view_rotation = Vector((.35, -1, .12)).normalized().to_track_quat('Z', 'Y')
+            view.view_location = (0, 0, .82)
+            view.view_distance = 2.4
+
+
+def run(host, base, head_source, output):
+    output.mkdir(parents=True, exist_ok=True)
+    _, skeleton = scout_skeleton(host)
+    high = bpy.data.objects['GEO-Amber-High']
+    for collection in bpy.data.collections:
+        collection.hide_viewport = False
+    bpy.context.view_layer.update()
+    deps = bpy.context.evaluated_depsgraph_get()
+    source_mesh = bpy.data.meshes.new_from_object(high.evaluated_get(deps), depsgraph=deps)
+    source_mesh.transform(high.matrix_world)
+    source_mesh.calc_loop_triangles()
+    tree = BVHTree.FromPolygons([v.co for v in source_mesh.vertices],
+                                [list(t.vertices) for t in source_mesh.loop_triangles])
+
+    collection = bpy.data.collections.new('琥珀')
+    bpy.context.scene.collection.children.link(collection)
+    for selected in bpy.context.selected_objects:
+        selected.select_set(False)
+    rig = connected_rig(collection, skeleton)
+    body = import_cn6(base, 'GEO-Amber-Body', collection)
+    body.data.name = body.name
+    quads_and_subdivide(body)
+    rows = vertex_weights(body)
+    mesh = body.data
+
+    matrices = pose_matrices(rig)
+    skins = [blended(matrices, row) for row in rows]
+    bind = [v.co.copy() for v in mesh.vertices]
+    posed = [m @ p for m, p in zip(skins, bind)]
+    # Hands keep the base shape (clean fingers); the neck ring stays under the scarf.
+    hold = []
+    for index, row in enumerate(rows):
+        hand = sum(w for bone, w in row if 'Finger' in bone or bone.endswith('Hand'))
+        neck = smooth(bind[index].z, 1.33, 1.38) if abs(bind[index].x) < .09 else 0
+        hold.append(min(1.0, max(smooth(hand, .2, .8), neck)))
+    fitted = wrap(mesh, posed, hold, reach(rows, bind), tree)
+    back = [m.inverted() @ p for m, p in zip(skins, fitted)]
+    back = symmetrize(bind, back)
+    for vertex, point in zip(mesh.vertices, back):
+        vertex.co = point
+    rows = add_neck(body, rows)
+    mesh = body.data
+    back = [v.co.copy() for v in mesh.vertices]
+    skins = [blended(matrices, row) for row in rows]
+
+    # Keep the same topology in Amber's source pose, for baking her textures later.
+    body.shape_key_add(name='Basis')
+    source_key = body.shape_key_add(name='Amber source pose', from_mix=False)
+    for index, (m, point) in enumerate(zip(skins, back)):
+        source_key.data[index].co = m @ point
+    source_key.value = 0.0
+
+    head = extract_head(head_source, collection, rig)
+    for obj in (body, head):
+        skin(obj, rig)
+
+    bpy.data.meshes.remove(source_mesh)
+    tidy(high, collection)
+    sides = {}
+    for polygon in mesh.polygons:
+        sides[len(polygon.vertices)] = sides.get(len(polygon.vertices), 0) + 1
+    bend_test(rig)
+    present(body)
+    for obj in collection.objects:
+        obj.select_set(False)
+    bpy.context.view_layer.objects.active = rig
+    notes = bpy.data.texts.new('琥珀身体 - 说明')
+    notes.write("""GEO-Amber-Body：游戏女性身体的拓扑和权重，套成琥珀的身形。GEO-Amber-Head：原来的头。
+RIG-Amber-Scout：游戏骨架（关节位置不能改，游戏动作会覆盖它们）。
+空格键播放“关节弯曲测试”：抬臂、屈肘、下蹲、扭身。
+Armature > Bone Collections 里可以打开扭转骨和引擎辅助骨。
+Body 的形态键 Amber source pose = 原始高模的姿势，烘贴图用。
+""")
+    check = bmesh.new()
+    check.from_mesh(mesh)
+    print('open edges', sum(e.is_boundary for e in check.edges),
+          'non-manifold', sum(not e.is_manifold and not e.is_boundary for e in check.edges),
+          'inconsistent normals', sum(e.is_manifold and not e.is_contiguous for e in check.edges))
+    check.free()
+    mesh.calc_loop_triangles()
+    head.data.calc_loop_triangles()
+    print('body vertices', len(mesh.vertices), 'faces', sides, 'triangles', len(mesh.loop_triangles),
+          'bones used', len({bone for row in rows for bone, _ in row}))
+    print('head vertices', len(head.data.vertices), 'triangles', len(head.data.loop_triangles))
+    bpy.context.preferences.filepaths.save_version = 0
+    bpy.ops.wm.save_as_mainfile(filepath=str(output / 'amber-body.blend'))
+    (output / '打开新身体.cmd').write_text(
+        f"""@start "" "{bpy.app.binary_path}" "%~dp0amber-body.blend"
+""", encoding='utf-8')
+
+
+if __name__ == '__main__':
+    run(*(Path(arg).resolve() for arg in sys.argv[sys.argv.index('--') + 1:]))
