@@ -63,6 +63,9 @@
     <Content Include="Artdefs\Units.artdef">
       <SubType>Content</SubType>
     </Content>
+    <Content Include="Artdefs\Unit_Bins.artdef">
+      <SubType>Content</SubType>
+    </Content>
     <Content Include="Core\TsoDCE_AI.sql">
       <SubType>Content</SubType>
     </Content>
@@ -151,6 +154,9 @@
       <SubType>Content</SubType>
     </Content>
     <Content Include="UI\CivilopediaPage_TsoDCE_GreatPersonPortraits.lua">
+      <SubType>Content</SubType>
+    </Content>
+    <Content Include="XLPs\TSOD_CE_Amber.xlp">
       <SubType>Content</SubType>
     </Content>
     <Content Include="XLPs\TsoDCE_LeaderFallbacks.xlp">

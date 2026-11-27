@@ -1,0 +1,29 @@
+<?xml version='1.0' encoding='utf-8'?>
+<AssetObjects..AnimationInstance>
+	<m_CookParams>
+		<m_Values />
+	</m_CookParams>
+	<m_Version>
+		<major>1</major>
+		<minor>0</minor>
+		<build>0</build>
+		<revision>0</revision>
+	</m_Version>
+	<m_fDuration>3.333333</m_fDuration>
+	<m_SourceFilePath text="//civ6/main/ArtDev/Units/Shared/04_GameAsset/Anim/UnitMedium_BreathingA.ma" />
+	<m_SourceObjectName text="UnitMedium_BreathingA" />
+	<m_ImportedTime>596864157</m_ImportedTime>
+	<m_ExportedTime>3781807944</m_ExportedTime>
+	<m_ClassName text="Unit" />
+	<m_DataFiles>
+		<Element>
+			<m_ID text="GR2" />
+			<m_RelativePath text="TSOD_CE_Amber_UnitMedium_BreathingA.fgx" />
+		</Element>
+	</m_DataFiles>
+	<m_Name text="TSOD_CE_Amber_UnitMedium_BreathingA" />
+	<m_Description text="" />
+	<m_Tags>
+		<Element text="Unit" />
+	</m_Tags>
+</AssetObjects..AnimationInstance>
