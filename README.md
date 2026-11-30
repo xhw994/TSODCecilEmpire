@@ -46,9 +46,10 @@ The Gorgon Platform supercharges siege warfare. Position it behind your frontlin
 |---|---|
 | Replaces | Monument |
 | Unlock | Mathematics |
-| Yields | +2 Science, +2 Production, +1 Amenity |
+| Yields | +2 Science, +2 Production, +1 Culture, +1 Amenity, +1 Loyalty per turn; +1 more Culture at maximum Loyalty |
 | Adjacency | All districts receive an additional standard adjacency bonus |
 | Special | After researching **Electricity**, all buildings receive **doubled base yields** |
+| City project | **Convert to Magic Obelisk** replaces an existing Monument after Mathematics, at 2/3 of the building's cost |
 
 The Obelisk delays your early Monument but pays off dramatically in the mid-to-late game. Plan your city layout for maximum district adjacency from the start.
 
