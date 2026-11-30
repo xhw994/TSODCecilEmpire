@@ -102,13 +102,16 @@ FROM
     ) x;
 
 -- Building double yield
+-- No Monument row: the engine applies it to the Obelisk, its replacement, on top of the Obelisk's own.
 INSERT INTO
     BuildingModifiers (BuildingType, ModifierId)
 SELECT
     'BUILDING_TSOD_MANA_OBELISK',
     'TSOD_MANA_OBELISK_DOUBLE_YIELD_' || BuildingType || '_' || YieldType
 FROM
-    Building_YieldChanges;
+    Building_YieldChanges
+WHERE
+    BuildingType <> 'BUILDING_MONUMENT';
 
 INSERT INTO
     Modifiers (ModifierId, ModifierType, OwnerRequirementSetId, SubjectStackLimit)
@@ -118,7 +121,9 @@ SELECT
     'TSOD_CE_PLAYER_HAS_TECH_ELECTRICITY_REQUIREMENTS',
     1
 FROM
-    Building_YieldChanges;
+    Building_YieldChanges
+WHERE
+    BuildingType <> 'BUILDING_MONUMENT';
 
 INSERT INTO
     ModifierArguments (ModifierId, Name, VALUE)
@@ -128,6 +133,8 @@ SELECT
     YieldType
 FROM
     Building_YieldChanges
+WHERE
+    BuildingType <> 'BUILDING_MONUMENT'
 UNION
 SELECT
     'TSOD_MANA_OBELISK_DOUBLE_YIELD_' || BuildingType || '_' || YieldType,
@@ -135,13 +142,17 @@ SELECT
     BuildingType
 FROM
     Building_YieldChanges
+WHERE
+    BuildingType <> 'BUILDING_MONUMENT'
 UNION
 SELECT
     'TSOD_MANA_OBELISK_DOUBLE_YIELD_' || BuildingType || '_' || YieldType,
     'Amount',
     YieldChange
 FROM
-    Building_YieldChanges;
+    Building_YieldChanges
+WHERE
+    BuildingType <> 'BUILDING_MONUMENT';
 
 INSERT INTO
     RequirementSets (RequirementSetId, RequirementSetType)
