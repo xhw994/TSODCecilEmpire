@@ -13,7 +13,7 @@ Upon first completing a special district, or a campus building, receive a unique
 [h2]Unique unit: Gorgon Platform[/h2]
 Cecil's Atomic era support unit, replaces drone. Adds +1 range and +5 bombard strength to siege units within 1 hex. Can heal adjacent units.
 [h2]Unique building: Magic Obelisk[/h2]
-Cecil's unique building, replacing Monuments. Provides +2 Science, +2 Production, and +1 Amenity. All districts receive an additional standard adjacency bonus. After researching Electricity, it doubles the base yield of all buildings.
+Cecil's unique building, replacing Monuments. Provides +2 Science, +2 Production, +1 Culture, +1 Amenity, and +1 Loyalty per turn in this city. If the city already has maximum Loyalty, also provides an additional +1 Culture. All districts receive an additional standard adjacency bonus. After researching Electricity, it doubles the base yield of all buildings. Cities that still have a Monument can replace it with a Magic Obelisk through the city project "Convert to Magic Obelisk".
 [/code]
 
 [hr][/hr]

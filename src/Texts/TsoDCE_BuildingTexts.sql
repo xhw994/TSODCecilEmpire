@@ -5,7 +5,14 @@ VALUES
     (
         'LOC_BUILDING_TSOD_MANA_OBELISK_DESCRIPTION',
         'zh_Hans_CN',
-        '塞西尔的独特建筑，替代纪念碑。提供+2[ICON_Science]科技、+2[ICON_Production]生产力和+1[ICON_Amenities]宜居度。为所有区域提供额外的标准相邻加成。研究电力后为所有建筑的基础产能翻倍。'
+        '塞西尔的独特建筑，替代纪念碑。提供+2[ICON_Science]科技、+2[ICON_Production]生产力、+1[ICON_Culture]文化值和+1[ICON_Amenities]宜居度，使此城每回合的忠诚度+1；如城市忠诚度已达最高，则额外+1[ICON_Culture]文化值。为所有区域提供额外的标准相邻加成。研究电力后为所有建筑的基础产能翻倍。'
+    ),
+    ('LOC_PROJECT_TSOD_CE_CONVERT_MONUMENT_NAME', 'zh_Hans_CN', '改建魔能方尖碑'),
+    ('LOC_PROJECT_TSOD_CE_CONVERT_MONUMENT_SHORT_NAME', 'zh_Hans_CN', '改建魔能方尖碑'),
+    (
+        'LOC_PROJECT_TSOD_CE_CONVERT_MONUMENT_DESCRIPTION',
+        'zh_Hans_CN',
+        '将城市中的{LOC_BUILDING_MONUMENT_NAME}更换为{LOC_BUILDING_TSOD_MANA_OBELISK_NAME}。[NEWLINE][NEWLINE]{LOC_BUILDING_TSOD_MANA_OBELISK_NAME}：[NEWLINE]{LOC_BUILDING_TSOD_MANA_OBELISK_DESCRIPTION}'
     ),
     ('LOC_DISTRICT_DISTRICT_1_FOOD', 'zh_Hans_CN', '+{1_num} [ICON_Food] 食物来自相邻{1_Num : plural 1?区域; other?区域;}。'),
     (
@@ -26,7 +33,13 @@ VALUES
     ('LOC_BUILDING_TSOD_MANA_OBELISK_NAME', 'Magic Obelisk'),
     (
         'LOC_BUILDING_TSOD_MANA_OBELISK_DESCRIPTION',
-        'Cecil''s unique building, replacing Monuments. Provides +2 [ICON_Science] Science, +2 [ICON_Production] Production, and +1 [ICON_Amenities] Amenity. All districts receive an additional standard adjacency bonus. After researching Electricity, it doubles the base yield of all buildings.'
+        'Cecil''s unique building, replacing Monuments. Provides +2 [ICON_Science] Science, +2 [ICON_Production] Production, +1 [ICON_Culture] Culture, +1 [ICON_Amenities] Amenity, and +1 Loyalty per turn in this city. If the city already has maximum Loyalty, also provides an additional +1 [ICON_Culture] Culture. All districts receive an additional standard adjacency bonus. After researching Electricity, it doubles the base yield of all buildings.'
+    ),
+    ('LOC_PROJECT_TSOD_CE_CONVERT_MONUMENT_NAME', 'Convert to Magic Obelisk'),
+    ('LOC_PROJECT_TSOD_CE_CONVERT_MONUMENT_SHORT_NAME', 'Convert to Magic Obelisk'),
+    (
+        'LOC_PROJECT_TSOD_CE_CONVERT_MONUMENT_DESCRIPTION',
+        'Removes the {LOC_BUILDING_MONUMENT_NAME} in this city, and replaces it with the {LOC_BUILDING_TSOD_MANA_OBELISK_NAME}.[NEWLINE][NEWLINE]{LOC_BUILDING_TSOD_MANA_OBELISK_NAME}:[NEWLINE]{LOC_BUILDING_TSOD_MANA_OBELISK_DESCRIPTION}'
     ),
     ('LOC_DISTRICT_DISTRICT_1_FOOD', '+{1_num} [ICON_Food] Food from the adjacent {1_Num : plural 1?district; other?districts;}.'),
     (
