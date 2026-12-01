@@ -1,3 +1,5 @@
+已迁到 tsod-civ6-series：https://github.com/xhw994/tsod-civ6-series
+
 # Cecil Empire — Civilization VI Mod
 
 > A fan-made Civilization VI mod introducing the **Cecil Empire** from the Chinese web novel *Sword of Dawnbreaker (黎明之剑)*.
